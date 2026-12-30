@@ -10,3 +10,11 @@ main {
   padding: 1.5rem;
   text-align: center;
 }
+
+button {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  font: inherit;
+  cursor: pointer;
+}
