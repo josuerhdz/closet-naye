@@ -191,6 +191,7 @@ textarea { padding-block: .6rem !important; resize: vertical; }
 .elegir-foto { position: relative; justify-self: start; cursor: pointer; }
 .elegir-foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .elegir-foto:focus-within { outline: 3px solid var(--acento); outline-offset: 2px; }
+fieldset > .enlace { justify-self: start; }
 .franja { margin-block-end: 1rem; }
 .sin-resultados { padding-block: 3rem; color: var(--tenue); text-align: center; }
 .top { display: grid; inline-size: 100%; }
