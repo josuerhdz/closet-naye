@@ -3,10 +3,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Cada persona autorizada tiene un documento miembros/{uid},
-    // creado a mano desde la consola de Firebase.
+    // creado a mano desde la consola de Firebase. Con rol "admin" puede cambiar los ajustes.
+    function miembro() {
+      return /databases/$(database)/documents/miembros/$(request.auth.uid);
+    }
     function esMiembro() {
-      return request.auth != null
-        && exists(/databases/$(database)/documents/miembros/$(request.auth.uid));
+      return request.auth != null && exists(miembro());
+    }
+    function esAdmin() {
+      return esMiembro() && get(miembro()).data.get('rol', '') == 'admin';
     }
 
     match /miembros/{uid} {
@@ -17,6 +22,14 @@ service cloud.firestore {
     }
     match /outfits/{id} {
       allow read, write: if esMiembro();
+    }
+    // El Apps Script lee la carpeta indicada aquí, por eso solo la cambia un admin.
+    match /config/drive {
+      allow get: if esMiembro();
+      allow create, update: if esAdmin()
+        && request.resource.data.keys().hasOnly(['carpetaId', 'scriptUrl'])
+        && request.resource.data.carpetaId.matches('^[A-Za-z0-9_-]{10,}$')
+        && request.resource.data.scriptUrl.matches('^https://script[.]google[.]com/macros/s/[A-Za-z0-9_-]+/exec$');
     }
   }
 }

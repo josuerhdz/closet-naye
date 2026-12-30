@@ -7,7 +7,7 @@ export type Sesion =
   | { estado: 'cargando' }
   | { estado: 'fuera' }
   | { estado: 'sin-permiso'; usuario: User }
-  | { estado: 'dentro'; usuario: User }
+  | { estado: 'dentro'; usuario: User; admin: boolean }
   | { estado: 'error'; usuario: User }
 
 export function useSesion(): Sesion {
@@ -25,7 +25,11 @@ export function useSesion(): Sesion {
       try {
         const miembro = await getDoc(doc(db, 'miembros', usuario.uid))
         if (turno === vigente) {
-          setSesion({ estado: miembro.exists() ? 'dentro' : 'sin-permiso', usuario })
+          setSesion(
+            miembro.exists()
+              ? { estado: 'dentro', usuario, admin: miembro.get('rol') === 'admin' }
+              : { estado: 'sin-permiso', usuario },
+          )
         }
       } catch {
         if (turno === vigente) setSesion({ estado: 'error', usuario })

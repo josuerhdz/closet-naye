@@ -2,14 +2,14 @@
 
 Aplicación web para armar outfits a partir de fotos de prendas, ver cómo quedarían y recibir recomendaciones.
 
-Estado: base inicial con inicio de sesión. Drive, el catálogo y los outfits están por construirse.
+Para ver el diseño sin cuenta ni datos reales, abre la página con `?ejemplo`.
 
 ## Dónde vive cada cosa
 
 | Parte | Servicio | Visibilidad |
 | --- | --- | --- |
 | Código y página | GitHub y GitHub Pages | Pública |
-| Fotos de las prendas | Carpeta de Google Drive | Privada, compartida solo con quien use la app |
+| Fotos de las prendas | Carpeta de Google Drive | Privada; la app las pide a través de Apps Script |
 | Datos de prendas y outfits | Firestore (Firebase) | Privada, protegida por `firestore.rules` |
 | Inicio de sesión | Firebase Authentication con Google | Solo entran las cuentas autorizadas |
 
@@ -25,9 +25,19 @@ Firebase se usa en su plan gratuito Spark, sin tarjeta. No se usa Cloud Storage 
 
 1. La persona entra una vez a la página con su cuenta de Google.
 2. En Firebase, abre Authentication > Usuarios y copia su UID.
-3. En Firestore > Datos, crea en la colección `miembros` un documento cuyo ID sea ese UID.
+3. En Firestore > Datos, crea en la colección `miembros` un documento cuyo ID sea ese UID. Con el campo `rol: "admin"` también podrá cambiar los ajustes de Drive.
 
 Si cambias `firestore.rules`, publícalas también desde Firestore > Reglas: no se publican solas.
+
+## Conectar Drive
+
+`apps-script/` contiene el puente que lee la carpeta. Corre con la cuenta dueña de las fotos, con permiso de solo lectura, y antes de responder comprueba en Firestore que quien pide sea miembro.
+
+1. En [script.google.com](https://script.google.com), crea un proyecto y copia `Codigo.gs` y `appsscript.json`.
+2. Implementa como aplicación web: ejecutar como tú, acceso para cualquier persona.
+3. En la app, abre Ajustes y pega el enlace de la carpeta y el de la aplicación web.
+
+Si cambias `Codigo.gs`, actualiza la implementación existente para conservar el mismo enlace.
 
 ## Desarrollo
 
@@ -42,9 +52,5 @@ npm run dev
 
 ## Pendiente
 
-- [x] Crear el proyecto de Firebase y publicar `firestore.rules`
-- [x] Inicio de sesión con Google
-- [ ] Leer las fotos desde la carpeta de Drive. Con la app de Google en modo de prueba, el permiso caduca cada 7 días y hay que volver a aceptarlo.
-- [ ] Catálogo de prendas
-- [ ] Armar outfits y ver cómo quedan
-- [ ] Recomendaciones
+- [ ] Instalar el Apps Script y conectar la carpeta real
+- [ ] Quitar el fondo de las fotos para que los outfits se vean mejor
