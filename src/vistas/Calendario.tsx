@@ -76,7 +76,7 @@ export function Calendario({ dia, setDia }: { dia: string; setDia: (d: string) =
   )
 }
 
-function Planear({ alCerrar }: { alCerrar: () => void }) {
+export function Planear({ alCerrar }: { alCerrar: () => void }) {
   const { closet, hacer, avisar } = useEntorno()
   const contexto = useContexto()
   const [ocupado, setOcupado] = useState(false)

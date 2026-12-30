@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Dialogo } from '../partes/Dialogo'
 import { Tablero } from '../partes/Tablero'
-import type { Outfit } from '../tipos'
+import { escena } from '../escena'
+import type { Outfit, Prenda } from '../tipos'
 import { useEntorno } from '../entorno'
 import { hoy } from '../fechas'
 import { citaNueva, EditorCita } from '../partes/EditorCita'
@@ -26,7 +27,7 @@ export function Outfits({ alEditar, alArmar }: { alEditar: (o: Outfit) => void; 
       <ul className="rejilla outfits">
         {closet.outfits.map((o) => (
           <li key={o.id} className="outfit">
-            <div className="lienzo"><Tablero prendas={o.prendaIds.flatMap((id) => closet.prendas.find((p) => p.id === id) ?? [])} /></div>
+            <Vitrina prendas={o.prendaIds.flatMap((id) => closet.prendas.find((p) => p.id === id) ?? [])} />
             <h2>{o.nombre}</h2>
             <div className="acciones">
               <button type="button" className="boton" onClick={() => setPorPonerse(o)} aria-label={`Programar ${o.nombre}`}>Programar</button>
@@ -55,3 +56,5 @@ export function Outfits({ alEditar, alArmar }: { alEditar: (o: Outfit) => void; 
     </section>
   )
 }
+
+const Vitrina = ({ prendas }: { prendas: Prenda[] }) => <div className="lienzo escena" style={escena(prendas)}><Tablero prendas={prendas} /></div>

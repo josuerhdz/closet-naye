@@ -16,11 +16,13 @@ export const diasEntre = (desde: string, hasta: string) =>
 const formato = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-MX', o)
 const LARGO = formato({ weekday: 'long', day: 'numeric', month: 'long' })
 const CORTO = formato({ weekday: 'short', day: 'numeric', month: 'short' })
+const SEMANA = formato({ weekday: 'long' })
 const MES = formato({ month: 'long', year: 'numeric' })
 const RELATIVO = new Intl.RelativeTimeFormat('es-MX', { numeric: 'auto' })
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 export const diaLargo = (dia: string) => mayuscula(LARGO.format(aFecha(dia)))
+export const diaSemana = (dia: string) => mayuscula(SEMANA.format(aFecha(dia)))
 export const diaCorto = (dia: string) => mayuscula(CORTO.format(aFecha(dia)))
 export const mesLargo = (dia: string) => mayuscula(MES.format(aFecha(dia)))
 export const faltan = (dia: string, desde = hoy()) => mayuscula(RELATIVO.format(diasEntre(desde, dia), 'day'))

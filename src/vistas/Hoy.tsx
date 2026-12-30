@@ -1,124 +1,234 @@
 import { useMemo, useState } from 'react'
+import type { Pronostico } from '../clima'
 import { useContexto, useEntorno } from '../entorno'
-import { diaCorto, diaLargo, diasEntre, faltan, hoy, sumarDias } from '../fechas'
-import { citaNueva } from '../partes/EditorCita'
+import { azarDe, escena } from '../escena'
+import { aFecha, diaLargo, diaSemana, diasEntre, hoy, sumarDias } from '../fechas'
+import { Carrusel } from '../partes/Carrusel'
+import { citaNueva, EditorCita } from '../partes/EditorCita'
 import { Foto } from '../partes/Foto'
 import { Icono } from '../partes/Icono'
+import { AccionesLook, Look } from '../partes/Look'
+import { Mezclador } from '../partes/Mezclador'
 import { Tablero } from '../partes/Tablero'
-import { TarjetaCita } from '../partes/TarjetaCita'
-import { recomendar } from '../recomendar'
-import { claves, CLIMAS, OCASIONES, type Clima, type Ocasion, type Prenda } from '../tipos'
+import { AccionesCita } from '../partes/TarjetaCita'
+import { claveOutfit, recomendar, type Sugerencia } from '../recomendar'
+import { claves, OCASIONES, type Cita, type Ocasion, type Prenda } from '../tipos'
+import { Planear } from './Calendario'
 import type { Estado } from './Closet'
 
-export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia }: {
+const TITULARES: Record<Ocasion, string> = {
+  casual: 'Para un día casual', trabajo: 'Para ir a trabajar', cita: 'Para una cita', fiesta: 'Para salir de fiesta', formal: 'Para algo formal', deporte: 'Para moverte',
+}
+
+/** Entre semana primero el trabajo; viernes y sábado, la fiesta. */
+function ocasionesDe(dia: string): Ocasion[] {
+  const n = aFecha(dia).getDay()
+  if (n === 0) return ['casual', 'cita', 'deporte', 'trabajo']
+  if (n === 6) return ['casual', 'fiesta', 'cita', 'formal']
+  return n === 5 ? ['trabajo', 'fiesta', 'cita', 'casual'] : ['trabajo', 'casual', 'cita', 'fiesta']
+}
+
+const cielo = (c?: Pronostico) => (!c ? undefined : c.lluvia >= 40 ? 'lluvia' : c.clima)
+const ICONO_CIELO = { lluvia: 'lluvia', calor: 'hoy', templado: 'nube', frio: 'frio' } as const
+const NOMBRE_CIELO = { lluvia: 'Lluvia', calor: 'Calor', templado: 'Templado', frio: 'Frío' } as const
+
+export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia, alPerfil }: {
   alArmar: (ids: string[]) => void
   alUsar: (p: Prenda) => void
   alVerCloset: (e: Estado) => void
   alVerDia: (dia: string) => void
+  alPerfil: () => void
 }) {
-  const { closet, tiempo, hacer } = useEntorno()
+  const { closet, tiempo } = useEntorno()
   const contexto = useContexto()
   const dia = hoy()
   const clima = tiempo.get(dia)
-  const [ocasion, setOcasion] = useState<Ocasion>('casual')
-  const [climaManual, setClimaManual] = useState<Clima>('templado')
-  const [turno, setTurno] = useState(0)
-  const [semilla, setSemilla] = useState(0)
-  const deHoy = closet.citas.filter((c) => c.fecha === dia)
-  const conOutfit = deHoy.some((c) => c.prendaIds.length > 0)
-  const proximas = closet.citas.filter((c) => c.fecha > dia && c.fecha <= sumarDias(dia, 60)).slice(0, 4)
+  const [ocasion, setOcasion] = useState<Ocasion>('cita')
+  const [vuelta, setVuelta] = useState(0)
+  const buscar = (ids: string[]) => ids.flatMap((id) => closet.prendas.find((p) => p.id === id) ?? [])
+  const deHoy = closet.citas.filter((c) => c.fecha === dia && c.prendaIds.length > 0)
+  const especial = closet.citas.find((c) => c.especial && c.fecha > dia)
   const porLavar = closet.prendas.filter((p) => p.porLavar).length
-  const olvidadas = closet.prendas.filter((p) => { const u = closet.usos.get(p.id); return !p.porLavar && u && diasEntre(u.ultimo, dia) > 45 }).slice(0, 4)
+  const olvidadas = closet.prendas.filter((p) => { const u = closet.usos.get(p.id); return !p.porLavar && (!u || diasEntre(u.ultimo, dia) > 45) }).slice(0, 12)
 
-  const sugerencias = useMemo(() => {
-    void semilla // Cada vuelta completa pide opciones nuevas.
-    return conOutfit ? [] : recomendar(closet.prendas, contexto(dia, ocasion, clima?.clima ?? climaManual), 6)
-  }, [closet.prendas, contexto, dia, ocasion, clima, climaManual, semilla, conOutfit])
-  const s = sugerencias[turno % Math.max(1, sugerencias.length)]
+  // Las ideas cambian con la ropa, el clima o el día, no al guardar o programar algo.
+  const ropa = closet.prendas.map((p) => `${p.id}${p.porLavar}${p.favorita}${p.ocasiones}${p.climas}${p.colores}`).join('|')
+  const clave = `${ropa}/${dia}/${clima?.clima}`
+  const portada = useMemo(() => {
+    const vistas = new Set<string>()
+    const usadas = new Set<string>()
+    return ocasionesDe(dia).flatMap((o): { ocasion: Ocasion; look: Sugerencia }[] => {
+      const base = contexto(dia, o)
+      const [look] = recomendar(closet.prendas, { ...base, evitar: vistas, ocupadas: new Set([...(base.ocupadas ?? []), ...usadas]), azar: azarDe(dia + o) })
+      if (!look) return []
+      vistas.add(claveOutfit(look.prendas.map((p) => p.id)))
+      look.prendas.forEach((p) => usadas.add(p.id))
+      return [{ ocasion: o, look }]
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave])
+  const looks = useMemo(
+    () => recomendar(closet.prendas, { ...contexto(dia, ocasion), azar: azarDe(`${dia}${ocasion}${vuelta}`) }, 8),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clave, ocasion, vuelta],
+  )
 
-  function otra() {
-    if (turno + 1 >= sugerencias.length) { setTurno(0); setSemilla((n) => n + 1) } else setTurno(turno + 1)
+  return (
+    <div className="inicio">
+      <header className="hoy-barra">
+        <h1>{diaLargo(dia)}</h1>
+        {clima ? (
+          <p><Icono nombre={ICONO_CIELO[cielo(clima)!]} />{clima.min}° a {clima.max}° en {closet.perfil.ciudad?.nombre}{clima.lluvia >= 40 && `, lluvia ${clima.lluvia}%`}</p>
+        ) : !closet.perfil.ciudad && <button type="button" className="enlace" onClick={alPerfil}>Activar el clima</button>}
+      </header>
+
+      {deHoy.length + portada.length > 0 ? (
+        <Carrusel etiqueta="Outfits para hoy" clase="banner" puntos>
+          {[
+            ...deHoy.map((c) => (
+              <Lamina key={c.id} titulo={c.titulo || 'Tu outfit de hoy'} prendas={buscar(c.prendaIds)} fondo={cielo(clima)} texto={c.notas || OCASIONES[c.ocasion]}>
+                <AccionesCita cita={c} />
+              </Lamina>
+            )),
+            ...portada.map(({ ocasion: o, look }) => (
+              <Lamina key={o} titulo={TITULARES[o]} prendas={look.prendas} fondo={cielo(clima)} texto={look.razones.slice(1).join('. ') || look.razones[0]}>
+                <AccionesLook look={look} ocasion={o} />
+                <button type="button" className="enlace" onClick={() => alArmar(look.prendas.map((p) => p.id))}>Cambiar prendas</button>
+              </Lamina>
+            )),
+          ]}
+        </Carrusel>
+      ) : (
+        <p className="sin-resultados">Para sugerir outfits hace falta un vestido limpio, o una prenda de arriba y una de abajo.</p>
+      )}
+
+      <Semana alVerDia={alVerDia} buscar={buscar} />
+
+      <section className="bloque" aria-labelledby="t-plan">
+        <header className="bloque-titulo">
+          <h2 id="t-plan" className="gigante">¿Qué plan tienes?</h2>
+          <button type="button" className="boton" onClick={() => setVuelta(vuelta + 1)}><Icono nombre="sugerir" />Otras ideas</button>
+        </header>
+        <div className="planes" role="group" aria-label="Elegir ocasión">
+          {claves(OCASIONES).map((o) => (
+            <button key={o} type="button" aria-pressed={o === ocasion} onClick={() => { setOcasion(o); setVuelta(0) }}>{OCASIONES[o]}</button>
+          ))}
+        </div>
+        {looks.length > 0 && (
+          <Carrusel key={`${ocasion}${vuelta}`} etiqueta={`Ideas: ${OCASIONES[ocasion]}`} clase="looks">
+            {looks.map((l) => <Look key={claveOutfit(l.prendas.map((p) => p.id))} look={l} ocasion={ocasion} alAbrir={() => alArmar(l.prendas.map((p) => p.id))} />)}
+          </Carrusel>
+        )}
+      </section>
+
+      {especial && <CuentaRegresiva cita={especial} prendas={buscar(especial.prendaIds)} alVer={() => alVerDia(especial.fecha)} />}
+
+      <Mezclador alArmar={alArmar} />
+
+      {olvidadas.length > 2 && (
+        <section className="bloque" aria-labelledby="t-olvidadas">
+          <header className="bloque-titulo">
+            <h2 id="t-olvidadas" className="gigante">Dales otra vuelta</h2>
+            <button type="button" className="boton" onClick={() => alVerCloset('olvidadas')}>Ver todas</button>
+          </header>
+          <p className="bloque-nota">No las has usado últimamente. Toca una y te armo un outfit con ella.</p>
+          <Carrusel etiqueta="Prendas sin usar" clase="sueltas">
+            {olvidadas.map((p) => (
+              <button key={p.id} type="button" className="prenda" onClick={() => alUsar(p)}>
+                <span className="prenda-marco"><Foto prenda={p} /></span>
+                <span className="prenda-nombre">{p.nombre}</span>
+              </button>
+            ))}
+          </Carrusel>
+        </section>
+      )}
+
+      {porLavar > 0 && (
+        <p className="lavanderia">
+          {porLavar === 1 ? 'Tienes 1 prenda por lavar.' : `Tienes ${porLavar} prendas por lavar.`} No salen en las ideas hasta que estén limpias.
+          <button type="button" className="enlace" onClick={() => alVerCloset('lavar')}>Ver lavandería</button>
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Lamina({ titulo, texto, prendas, fondo, children }: { titulo: string; texto?: string; prendas: Prenda[]; fondo?: string; children: React.ReactNode }) {
+  return (
+    <article className="lamina escena" style={escena(prendas)}>
+      <div className="lamina-texto">
+        <h2>{titulo}</h2>
+        {texto && <p>{texto}</p>}
+        <div className="acciones">{children}</div>
+      </div>
+      <div className="lamina-ropa" data-cielo={fondo}><div className="vitrina"><Tablero prendas={prendas} /></div></div>
+    </article>
+  )
+}
+
+function Semana({ alVerDia, buscar }: { alVerDia: (d: string) => void; buscar: (ids: string[]) => Prenda[] }) {
+  const { closet, tiempo, hacer, avisar } = useEntorno()
+  const contexto = useContexto()
+  const [planeando, setPlaneando] = useState(false)
+  const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy(), i))
+
+  function sugerir(dia: string) {
+    const pendiente = closet.citas.find((c) => c.fecha === dia)
+    const ocasion = pendiente?.ocasion ?? ocasionesDe(dia)[0]
+    const [s] = recomendar(closet.prendas, contexto(dia, ocasion))
+    if (!s) return avisar('No hay suficientes prendas limpias para sugerir.')
+    hacer(() => closet.guardarCitas([{ ...(pendiente ?? citaNueva(dia, { ocasion })), prendaIds: s.prendas.map((p) => p.id) }]), `${diaSemana(dia)} ya tiene outfit`)
   }
 
   return (
-    <section>
-      <header className="encabezado">
-        <h1>{diaLargo(dia)}</h1>
-        {clima && <p>{closet.perfil.ciudad?.nombre}: {clima.min}° a {clima.max}°{clima.lluvia >= 40 && `, lluvia ${clima.lluvia}%`}. <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>}
+    <section className="bloque" aria-labelledby="t-semana">
+      <header className="bloque-titulo">
+        <h2 id="t-semana" className="gigante">Tu semana</h2>
+        <button type="button" className="boton" onClick={() => setPlaneando(true)}>Planear todo</button>
       </header>
-      <div className="hoy">
-        <div className="hoy-principal">
-          {deHoy.map((c) => <TarjetaCita key={c.id} cita={c} />)}
-          {!conOutfit && (
-            <article className="tarjeta">
-              <header><h2>Sugerencia para hoy</h2></header>
-              <div className="par">
-                <label className="campo">Ocasión
-                  <select value={ocasion} onChange={(e) => { setOcasion(e.target.value as Ocasion); setTurno(0) }}>
-                    {claves(OCASIONES).map((o) => <option key={o} value={o}>{OCASIONES[o]}</option>)}
-                  </select>
-                </label>
-                {!clima && (
-                  <label className="campo">Clima
-                    <select value={climaManual} onChange={(e) => { setClimaManual(e.target.value as Clima); setTurno(0) }}>
-                      {claves(CLIMAS).map((o) => <option key={o} value={o}>{CLIMAS[o]}</option>)}
-                    </select>
-                  </label>
-                )}
-              </div>
-              {s ? (
-                <>
-                  <div className="lienzo grande"><Tablero prendas={s.prendas} alQuitar={alUsar} accion="Combinar" /></div>
-                  {s.razones.length > 0 && <ul className="razones">{s.razones.map((r) => <li key={r}>{r}</li>)}</ul>}
-                  <div className="acciones">
-                    <button type="button" className="boton principal" onClick={() => hacer(() => closet.guardarCitas([citaNueva(dia, { ocasion, prendaIds: s.prendas.map((p) => p.id) })]), 'Listo, es tu outfit de hoy')}>Usar hoy</button>
-                    <button type="button" className="boton" onClick={otra}><Icono nombre="sugerir" />Otra</button>
-                    <button type="button" className="enlace" onClick={() => alArmar(s.prendas.map((p) => p.id))}>Cambiar prendas</button>
-                  </div>
-                </>
+      <Carrusel etiqueta="Próximos siete días" clase="semana">
+        {dias.map((d) => {
+          const t = tiempo.get(d)
+          const c = closet.citas.find((x) => x.fecha === d && x.prendaIds.length > 0) ?? closet.citas.find((x) => x.fecha === d)
+          const prendas = c ? buscar(c.prendaIds) : []
+          return (
+            <article key={d} className="jornada escena" data-cielo={cielo(t)} data-vacia={prendas.length === 0 || undefined}>
+              <header>
+                <h3>{d === hoy() ? 'Hoy' : diaSemana(d)}</h3>
+                {t && <p title={NOMBRE_CIELO[cielo(t)!]}><Icono nombre={ICONO_CIELO[cielo(t)!]} /><span className="oculto">{NOMBRE_CIELO[cielo(t)!]}, </span>{t.max}°<small>{t.min}°</small></p>}
+              </header>
+              {prendas.length > 0 ? (
+                <button type="button" className="vitrina" onClick={() => alVerDia(d)} aria-label={`Ver ${diaLargo(d)}`}><Tablero prendas={prendas} /></button>
               ) : (
-                <p className="nota">Para sugerir hace falta un vestido limpio, o una prenda de arriba y una de abajo.</p>
+                <button type="button" className="vitrina" onClick={() => sugerir(d)} aria-label={`Sugerir outfit para ${diaLargo(d)}`}><span className="sugerir-dia"><Icono nombre="mas" />Sugerir</span></button>
               )}
+              <p className="jornada-plan">{c ? c.titulo || OCASIONES[c.ocasion] : 'Libre'}</p>
             </article>
-          )}
+          )
+        })}
+      </Carrusel>
+      {tiempo.size > 0 && <p className="bloque-nota">Clima de <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>}
+      {planeando && <Planear alCerrar={() => setPlaneando(false)} />}
+    </section>
+  )
+}
+
+function CuentaRegresiva({ cita, prendas, alVer }: { cita: Cita; prendas: Prenda[]; alVer: () => void }) {
+  const [editando, setEditando] = useState(false)
+  const n = diasEntre(hoy(), cita.fecha)
+  return (
+    <section className="cuenta" data-sin-outfit={prendas.length === 0 || undefined} aria-label={`Próxima ocasión: ${cita.titulo}`}>
+      <p className="cuenta-numero">{n}</p>
+      <div className="cuenta-texto">
+        <h2>{n === 1 ? 'día' : 'días'} para {cita.titulo}</h2>
+        <p>{diaLargo(cita.fecha)}{prendas.length === 0 && '. Todavía falta el outfit.'}</p>
+        <div className="acciones">
+          {prendas.length === 0 && <button type="button" className="boton principal" onClick={() => setEditando(true)}>Elegir outfit</button>}
+          <button type="button" className="boton" onClick={alVer}>Ver en calendario</button>
         </div>
-        <aside className="hoy-lado">
-          <div className="panel">
-            <h2>Lo que sigue</h2>
-            {proximas.length === 0 ? <p className="nota">No hay nada programado.</p> : (
-              <ul className="lista">
-                {proximas.map((c) => (
-                  <li key={c.id}>
-                    <button type="button" onClick={() => alVerDia(c.fecha)}>
-                      <strong>{c.titulo || OCASIONES[c.ocasion]}</strong>
-                      <span>{diaCorto(c.fecha)}. {faltan(c.fecha)}{c.prendaIds.length === 0 && '. Falta outfit'}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button type="button" className="boton" onClick={() => alVerDia(dia)}>Abrir calendario</button>
-          </div>
-          {porLavar > 0 && (
-            <div className="panel">
-              <h2>Lavandería</h2>
-              <p>{porLavar === 1 ? 'Hay 1 prenda por lavar.' : `Hay ${porLavar} prendas por lavar.`} No aparecen en las sugerencias.</p>
-              <button type="button" className="boton" onClick={() => alVerCloset('lavar')}>Ver prendas</button>
-            </div>
-          )}
-          {olvidadas.length > 0 && (
-            <div className="panel">
-              <h2>Hace tiempo que no usas</h2>
-              <ul className="mini">
-                {olvidadas.map((p) => (
-                  <li key={p.id}><button type="button" className="prenda" onClick={() => alUsar(p)} aria-label={`Combinar ${p.nombre}`}><span className="prenda-marco"><Foto prenda={p} /></span></button></li>
-                ))}
-              </ul>
-              <p className="nota">Toca una para combinarla.</p>
-            </div>
-          )}
-        </aside>
       </div>
+      {prendas.length > 0 && <div className="vitrina escena" style={escena(prendas)}><Tablero prendas={prendas} /></div>}
+      {editando && <EditorCita cita={cita} titulo={cita.titulo} alCerrar={() => setEditando(false)} />}
     </section>
   )
 }

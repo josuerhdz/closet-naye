@@ -13,7 +13,7 @@ import { Hoy } from './vistas/Hoy'
 import { Outfits } from './vistas/Outfits'
 import { Perfil } from './vistas/Perfil'
 
-const MENU = { hoy: 'Hoy', closet: 'Clóset', armar: 'Armar', calendario: 'Calendario', perfil: 'Perfil' } as const
+const MENU = { hoy: 'Inicio', closet: 'Clóset', armar: 'Armar', calendario: 'Calendario', perfil: 'Perfil' } as const
 type Vista = keyof typeof MENU | 'outfits'
 
 const leerVista = (): Vista => {
@@ -78,15 +78,15 @@ function Programa({ closet, ejemplo = false, admin, correo, alSalir, alVerEjempl
     <EntornoCtx value={entorno}>
       <ScriptUrl value={closet.config?.scriptUrl ?? null}>
         <div className="programa">
+          <a className="marca" href="#hoy">Closet Naye</a>
           <nav className="menu" aria-label="Principal">
-            <span className="marca">Closet Naye</span>
             {(Object.keys(MENU) as (keyof typeof MENU)[]).map((v) => (
               <a key={v} href={`#${v}`} aria-current={menuActual === v ? 'page' : undefined}>
                 <Icono nombre={v} /><span>{MENU[v]}</span>
               </a>
             ))}
           </nav>
-          <main className="contenido">
+          <main className="contenido" data-vista={vista}>
             {ejemplo && (
               <p className="cinta">Demostración: nada se guarda. <button type="button" className="enlace" onClick={alSalir}>Salir</button></p>
             )}
@@ -130,6 +130,7 @@ function Programa({ closet, ejemplo = false, admin, correo, alSalir, alVerEjempl
                 alArmar={(prendaIds) => { setBorrador({ ...BORRADOR_VACIO, prendaIds }); irA('armar') }}
                 alVerCloset={(e) => { setEstado(e); irA('closet') }}
                 alVerDia={(d) => { setDia(d); irA('calendario') }}
+                alPerfil={() => irA('perfil')}
               />
             )}
           </main>

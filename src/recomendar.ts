@@ -173,12 +173,20 @@ export function recomendar(closet: Prenda[], c: Contexto, cuantas = 1): Sugerenc
 
   const elegidas: Prenda[][] = []
   const vistas = new Set(c.evitar)
-  for (const o of mejores(lista)) {
-    const k = claveOutfit(o.map((p) => p.id))
-    if (vistas.has(k)) continue
-    vistas.add(k)
-    elegidas.push(o)
-    if (elegidas.length === cuantas) break
+  const orden = mejores(lista)
+  const bases = new Set<string>()
+  const baseDe = (o: Prenda[]) => claveOutfit(o.filter((p) => ['arriba', 'abajo', 'vestido'].includes(p.categoria)).map((p) => p.id))
+  // Primero opciones distintas de verdad; después, si faltan, las que solo cambian zapatos o accesorios.
+  for (const repetir of [false, true]) {
+    for (const o of orden) {
+      if (elegidas.length === cuantas) break
+      const k = claveOutfit(o.map((p) => p.id))
+      // Una opción muy por debajo de la mejor ya no va con el plan: mejor repetir la base.
+      if (vistas.has(k) || (!repetir && (bases.has(baseDe(o)) || calificar(o) < calificar(orden[0]) - 1.8))) continue
+      vistas.add(k)
+      bases.add(baseDe(o))
+      elegidas.push(o)
+    }
   }
   return elegidas.map((prendas) => ({ prendas, razones: razonesDe(prendas, c) }))
 }

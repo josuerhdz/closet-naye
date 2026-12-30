@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useContexto, useEntorno } from '../entorno'
+import { escena } from '../escena'
 import { diaCorto } from '../fechas'
 import { claveOutfit, recomendar } from '../recomendar'
 import { claves, OCASIONES, type Cita, type Ocasion } from '../tipos'
@@ -72,7 +73,7 @@ export function EditorCita({ cita, titulo, alCerrar, alGuardar }: { cita: Cita; 
             <button type="button" className="boton" onClick={sugerir}>Sugerir</button>
           </div>
         </div>
-        {prendas.length > 0 && <div className="lienzo previa"><Tablero prendas={prendas} /></div>}
+        {prendas.length > 0 && <div className="lienzo previa escena" style={escena(prendas)}><Tablero prendas={prendas} /></div>}
         {repetida && <p className="nota" role="status">Ya elegiste este outfit para {repetida.titulo}, {diaCorto(repetida.fecha)}.</p>}
         <label className="campo">Notas
           <textarea value={c.notas} onChange={(e) => poner({ notas: e.target.value })} maxLength={300} rows={2} placeholder="Lugar, regalo, código de vestimenta…" />

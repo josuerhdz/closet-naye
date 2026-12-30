@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Icono } from './Icono'
 
 /** Hoja desde abajo en celular y ventana centrada en pantallas grandes. */
@@ -9,7 +10,8 @@ export function Dialogo({ titulo, alCerrar, children }: { titulo: string; alCerr
     dialogo.showModal()
     return () => dialogo.close()
   }, [])
-  return (
+  // Fuera de la página para no heredar los colores de la escena donde se abrió.
+  return createPortal(
     <dialog
       ref={ref}
       className="dialogo"
@@ -24,6 +26,7 @@ export function Dialogo({ titulo, alCerrar, children }: { titulo: string; alCerr
         </header>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }

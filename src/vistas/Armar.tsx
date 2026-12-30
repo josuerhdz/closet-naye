@@ -5,6 +5,7 @@ import { Foto } from '../partes/Foto'
 import { Icono } from '../partes/Icono'
 import { Tablero } from '../partes/Tablero'
 import { useContexto, useEntorno } from '../entorno'
+import { escena } from '../escena'
 import { hoy } from '../fechas'
 import { citaNueva } from '../partes/EditorCita'
 import { claveOutfit, razonesDe, recomendar } from '../recomendar'
@@ -66,7 +67,7 @@ export function Armar({ borrador, setBorrador, alGuardar }: { borrador: Borrador
           <h1>{borrador.id ? borrador.nombre : 'Armar outfit'}</h1>
           {puestas.length > 0 && <button type="button" className="enlace" onClick={() => setBorrador(BORRADOR_VACIO)}>Vaciar</button>}
         </header>
-        <div className="lienzo">
+        <div className="lienzo escena" style={escena(puestas)}>
           {puestas.length > 0
             ? <Tablero prendas={puestas} alQuitar={poner} />
             : <p className="lienzo-vacio">Toca una prenda para empezar, o pide una sugerencia completa.</p>}
