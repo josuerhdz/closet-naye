@@ -13,12 +13,13 @@ function doPost(e) {
   try {
     const peticion = JSON.parse(e.postData.contents);
     const carpetaId = carpetaAutorizada_(peticion.token);
+    if (peticion.accion === 'tienda') return responder_(tienda_(peticion.enlace));
     if (peticion.accion === 'listar') return responder_(listar_(carpetaId));
     if (peticion.accion === 'foto') return responder_(foto_(carpetaId, peticion.id));
     return responder_({ error: 'Acción desconocida.' });
   } catch (error) {
     console.error(error);
-    return responder_({ error: error.publico ? error.message : 'No se pudo leer Drive. Inténtalo de nuevo.' });
+    return responder_({ error: error.publico ? error.message : 'Algo falló al buscar la foto. Inténtalo de nuevo.' });
   }
 }
 
@@ -116,4 +117,90 @@ function estaEnCarpeta_(archivo, carpetaId) {
     while (abuelos.hasNext()) if (abuelos.next().getId() === carpetaId) return true;
   }
   return false;
+}
+
+/** Lee la foto y los datos que una tienda publica en la página de un producto. */
+function tienda_(enlace) {
+  const pagina = traer_(direccion_(enlace), 'Esa tienda no permite leer sus productos desde aquí. Guarda la foto y súbela.');
+  const html = pagina.getContentText();
+  const producto = productoDe_(html) || {};
+  const foto = primera_(producto.image) || meta_(html, 'og:image:secure_url') || meta_(html, 'og:image');
+  if (!foto) throw fallo_('No encontré la foto en ese enlace. Revisa que sea la página de una sola prenda.');
+  const imagen = traer_(direccion_(foto.replace(/^\/\//, 'https://')), 'La tienda no dejó descargar la foto. Guárdala y súbela.').getBlob();
+  if (!/^image\//.test(imagen.getContentType())) throw fallo_('La tienda no dejó descargar la foto. Guárdala y súbela.');
+  if (imagen.getBytes().length > 8e6) throw fallo_('La foto de la tienda es demasiado grande.');
+  return {
+    nombre: texto_(producto.name || meta_(html, 'og:title'), 120),
+    color: texto_(primera_(producto.color), 80),
+    descripcion: texto_(producto.description || meta_(html, 'og:description'), 600),
+    tipo: imagen.getContentType(),
+    datos: Utilities.base64Encode(imagen.getBytes()),
+  };
+}
+
+/** Solo páginas públicas con https y dominio con nombre. */
+function direccion_(enlace) {
+  const partes = typeof enlace === 'string' && enlace.length < 2000 && enlace.trim().match(/^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(?:[/?#]\S*)?$/i);
+  if (!partes) throw fallo_('Pega el enlace completo de la prenda, el que empieza con https://');
+  return encodeURI(decodeSeguro_(enlace.trim()));
+}
+
+function decodeSeguro_(enlace) {
+  try { return decodeURI(enlace); } catch (error) { return enlace; }
+}
+
+function traer_(url, mensaje) {
+  let respuesta;
+  try {
+    respuesta = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  } catch (error) {
+    throw fallo_(mensaje);
+  }
+  if (respuesta.getResponseCode() !== 200) throw fallo_(mensaje);
+  return respuesta;
+}
+
+function productoDe_(html) {
+  const bloques = html.match(/<script[^>]+application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || [];
+  for (const bloque of bloques) {
+    try {
+      const pendientes = [JSON.parse(bloque.replace(/^<script[^>]*>|<\/script>$/gi, ''))];
+      while (pendientes.length) {
+        const dato = pendientes.shift();
+        if (Array.isArray(dato)) pendientes.push(...dato);
+        else if (dato && typeof dato === 'object') {
+          const tipo = [].concat(dato['@type'] || []);
+          if (tipo.includes('Product')) return dato;
+          if (tipo.includes('ProductGroup')) return Object.assign({}, primera_(dato.hasVariant), dato, { image: dato.image || (primera_(dato.hasVariant) || {}).image });
+          if (dato['@graph']) pendientes.push(dato['@graph']);
+        }
+      }
+    } catch (error) { /* Bloque mal escrito por la tienda: se prueba el siguiente. */ }
+  }
+  return null;
+}
+
+function primera_(valor) {
+  const uno = Array.isArray(valor) ? valor[0] : valor;
+  if (uno && typeof uno === 'object' && !uno['@type']) return uno.url || uno.contentUrl || '';
+  if (uno && uno['@type'] === 'ImageObject') return uno.contentUrl || uno.url || '';
+  return uno || '';
+}
+
+function meta_(html, propiedad) {
+  for (const etiqueta of html.match(/<meta\b[^>]*>/gi) || []) {
+    if (!new RegExp('(?:property|name)\\s*=\\s*["\']' + propiedad + '["\']', 'i').test(etiqueta)) continue;
+    const contenido = etiqueta.match(/content\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (contenido) return texto_(contenido[1] || contenido[2], 2000);
+  }
+  return '';
+}
+
+function texto_(valor, largo) {
+  const entidades = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+  return String(valor || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#(x?)([0-9a-f]+);/gi, (_, x, n) => String.fromCodePoint(parseInt(n, x ? 16 : 10)))
+    .replace(/&(amp|quot|apos|lt|gt|nbsp);/g, (_, n) => entidades[n])
+    .replace(/\s+/g, ' ').trim().slice(0, largo);
 }
