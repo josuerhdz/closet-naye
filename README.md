@@ -10,14 +10,14 @@ Para ver el diseño sin cuenta ni datos reales, abre la página con `?ejemplo`.
 | --- | --- | --- |
 | Código y página | GitHub y GitHub Pages | Pública |
 | Fotos de las prendas | Carpeta de Google Drive | Privada; la app las pide a través de Apps Script |
-| Datos de prendas y outfits | Firestore (Firebase) | Privada, protegida por `firestore.rules` |
+| Prendas, outfits, calendario y medidas | Firestore (Firebase) | Privada, protegida por `firestore.rules` |
 | Inicio de sesión | Firebase Authentication con Google | Solo entran las cuentas autorizadas |
 
 Firebase se usa en su plan gratuito Spark, sin tarjeta. No se usa Cloud Storage de Firebase porque exige el plan Blaze; por eso las fotos se quedan en Drive.
 
 ## Reglas para no exponer nada personal
 
-- No subir fotos, correos ni datos personales al repositorio.
+- No subir fotos, correos, medidas ni otros datos personales al repositorio.
 - Los valores `VITE_*` quedan visibles en la página publicada. Solo deben ser identificadores públicos, nunca claves secretas.
 - La carpeta de Drive no se comparte como "cualquiera con el enlace".
 
@@ -38,6 +38,10 @@ Si cambias `firestore.rules`, publícalas también desde Firestore > Reglas: no 
 3. En la app, abre Ajustes y pega el enlace de la carpeta y el de la aplicación web.
 
 Si cambias `Codigo.gs`, actualiza la implementación existente para conservar el mismo enlace.
+
+## Cómo se elige un outfit
+
+`src/recomendar.ts` combina las prendas limpias y suma puntos por ocasión, clima, colores, estampados, corte, talla, favoritas y tiempo sin usarse. Las medidas del perfil solo desempatan y se pueden desactivar. Los usos salen del calendario, al marcar "Me lo puse". El clima viene de [Open-Meteo](https://open-meteo.com/) y es opcional.
 
 ## Desarrollo
 

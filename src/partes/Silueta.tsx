@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { COLORES, type Color, type Silueta as Tipo } from '../tipos'
+import { COLORES, type Color, type Estampado, type Silueta as Tipo } from '../tipos'
 
 const linea = { fill: 'none', stroke: 'rgb(0 0 0 / .22)', strokeWidth: 1.5, strokeLinecap: 'round' } as const
 
@@ -44,6 +44,23 @@ const FORMAS: Record<Tipo, ReactNode> = {
     <path d="M28 10h32l-1 60c10 6 26 6 29 18v16H60l-4-8-4 8H29Z" />
     <path d="M28 20h32M29 95h27M59 95h29M59 70c-6 0-10 2-13 7" {...linea} />
   </>),
+  top: (<>
+    <path d="M30 22h7c3 14 23 14 26 0h7l6 26-4 42c-14 5-30 5-44 0l-4-42Z" />
+    <path d="M28 78c14 5 30 5 44 0M37 22c3 14 23 14 26 0" {...linea} />
+  </>),
+  short: (<>
+    <path d="M24 26h52l10 56-31 4-5-26-5 26-31-4Z" />
+    <path d="M22 36h56M50 36v24M27 38c1 8 5 11 11 12M73 38c-1 8-5 11-11 12" {...linea} />
+  </>),
+  tacones: (<>
+    <path d="M10 34c10 4 16 10 26 24 8 11 22 15 42 19 9 2 14 6 14 11H64C44 88 32 74 22 62l-3 28h-5Z" />
+    <path d="M36 58c6 2 10 1 14-3" {...linea} strokeWidth={2} />
+  </>),
+  collar: (<>
+    <path d="M18 18c2 50 62 50 64 0" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray="1 7" strokeLinecap="round" />
+    <path d="M50 58l10 12-10 18-10-18Z" />
+    <path d="M40 70h20M50 58v30" {...linea} />
+  </>),
   bolsa: (<>
     <path d="M32 48C32 8 68 8 68 48" fill="none" stroke="currentColor" strokeWidth="5" />
     <path d="M14 46h72l6 54c-26 7-58 7-84 0Z" />
@@ -55,10 +72,19 @@ const FORMAS: Record<Tipo, ReactNode> = {
   </>),
 }
 
-export function Silueta({ tipo, color }: { tipo: Tipo; color: Color }) {
+const TRAMAS: Partial<Record<Estampado, ReactNode>> = {
+  rayas: <path d="M0 3h14" stroke="#fff" strokeOpacity=".75" strokeWidth="3" />,
+  cuadros: <path d="M0 3h14M3 0v14" stroke="#fff" strokeOpacity=".45" strokeWidth="4" />,
+  flores: <g fill="#fff" fillOpacity=".8"><circle cx="4" cy="4" r="2" /><circle cx="11" cy="11" r="1.6" /></g>,
+}
+
+export function Silueta({ tipo, color, estampado }: { tipo: Tipo; color: Color; estampado?: Estampado | '' }) {
+  const trama = estampado ? TRAMAS[estampado] : undefined
   return (
     <svg viewBox="0 0 100 120" className="silueta" aria-hidden="true" style={{ color: COLORES[color] }}>
+      {trama && <defs><pattern id={`trama-${estampado}`} width="14" height="14" patternUnits="userSpaceOnUse">{trama}</pattern></defs>}
       <g fill="currentColor">{FORMAS[tipo]}</g>
+      {trama && <g fill={`url(#trama-${estampado})`}>{FORMAS[tipo]}</g>}
     </svg>
   )
 }

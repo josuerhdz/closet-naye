@@ -23,6 +23,12 @@ service cloud.firestore {
     match /outfits/{id} {
       allow read, write: if esMiembro();
     }
+    match /agenda/{id} {
+      allow read, write: if esMiembro();
+    }
+    match /config/perfil {
+      allow get, create, update: if esMiembro();
+    }
     // El Apps Script lee la carpeta indicada aquí, por eso solo la cambia un admin.
     match /config/drive {
       allow get: if esMiembro();

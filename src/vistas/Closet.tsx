@@ -1,129 +1,105 @@
-import { useState, type FormEvent } from 'react'
-import { Dialogo } from '../partes/Dialogo'
+import { useState } from 'react'
+import { useEntorno } from '../entorno'
+import { diasEntre, hoy } from '../fechas'
+import { EditorPrenda } from '../partes/EditorPrenda'
 import { Filtro, type Eleccion } from '../partes/Filtro'
 import { Foto } from '../partes/Foto'
-import { CATEGORIAS, COLORES, NOMBRE_CATEGORIA, NOMBRES_COLOR, type Categoria, type Color, type Prenda } from '../tipos'
-import type { Closet as Datos } from '../useCloset'
+import { COLORES, OCASIONES, type Prenda } from '../tipos'
 
-interface Props {
-  closet: Datos
-  avisar: (texto: string) => void
+const ESTADOS = { todas: 'Todo', favoritas: 'Favoritas', lavar: 'Por lavar', olvidadas: 'Olvidadas', pendientes: 'Sin etiquetas' } as const
+export type Estado = keyof typeof ESTADOS
+
+const normal = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+export const sinEtiquetas = (p: Prenda) => p.categoria === 'otro' || p.colores.length === 0 || p.ocasiones.length === 0
+
+export function Closet({ alUsar, alVerEjemplo, alConfigurar, estado, setEstado }: {
   alUsar: (p: Prenda) => void
   alVerEjemplo?: () => void
   alConfigurar: () => void
-}
-
-export function Closet({ closet, avisar, alUsar, alVerEjemplo, alConfigurar }: Props) {
+  estado: Estado
+  setEstado: (e: Estado) => void
+}) {
+  const { closet, hacer } = useEntorno()
   const [filtro, setFiltro] = useState<Eleccion>('todas')
+  const [busqueda, setBusqueda] = useState('')
   const [abierta, setAbierta] = useState<Prenda | null>(null)
-  const { prendas } = closet
+  const { prendas, usos } = closet
 
   if (prendas.length === 0) {
     return (
       <section className="vacio">
         <h1>Tu clóset está vacío</h1>
-        <p>{closet.config ? 'Sube fotos a la carpeta de Drive y sincroniza desde Ajustes.' : 'Conecta la carpeta de Drive donde están las fotos para ver aquí las prendas.'}</p>
+        <p>{closet.config ? 'Sube fotos a la carpeta de Drive y búscalas desde Perfil.' : 'Conecta la carpeta de Drive con las fotos, o prueba la app con prendas de ejemplo que puedes quitar después.'}</p>
         <div className="acciones">
-          <button type="button" className="boton principal" onClick={alConfigurar}>Ir a Ajustes</button>
-          {alVerEjemplo && <button type="button" className="boton" onClick={alVerEjemplo}>Ver con prendas de ejemplo</button>}
+          <button type="button" className="boton principal" onClick={() => hacer(closet.cargarEjemplos, 'Se agregaron las prendas de ejemplo')}>Agregar prendas de ejemplo</button>
+          <button type="button" className="boton" onClick={alConfigurar}>Conectar Drive</button>
+          {alVerEjemplo && <button type="button" className="enlace" onClick={alVerEjemplo}>Solo ver la demostración</button>}
         </div>
       </section>
     )
   }
 
-  const existe = filtro === 'todas' || prendas.some((p) => p.categoria === filtro)
-  const visibles = filtro === 'todas' || !existe ? prendas : prendas.filter((p) => p.categoria === filtro)
+  const enEstado = (p: Prenda) => {
+    const uso = usos.get(p.id)
+    switch (estado) {
+      case 'favoritas': return p.favorita
+      case 'lavar': return p.porLavar
+      case 'olvidadas': return !uso || diasEntre(uso.ultimo, hoy()) > 45
+      case 'pendientes': return sinEtiquetas(p)
+      default: return true
+    }
+  }
+  const palabras = normal(busqueda).split(/\s+/).filter(Boolean)
+  const coincide = (p: Prenda) => {
+    const texto = normal([p.nombre, p.talla, p.notas, p.estampado, ...p.colores, ...p.ocasiones.map((o) => OCASIONES[o])].join(' '))
+    return palabras.every((w) => texto.includes(w))
+  }
+  const base = prendas.filter((p) => enEstado(p) && coincide(p))
+  const existe = filtro === 'todas' || base.some((p) => p.categoria === filtro)
+  const visibles = filtro === 'todas' || !existe ? base : base.filter((p) => p.categoria === filtro)
+  const sucias = prendas.filter((p) => p.porLavar)
 
   return (
     <section>
-      <header className="encabezado">
-        <h1>Clóset</h1>
-        <p>{prendas.length === 1 ? '1 prenda' : `${prendas.length} prendas`}</p>
-      </header>
-      <Filtro prendas={prendas} valor={existe ? filtro : 'todas'} alCambiar={setFiltro} />
-      <ul className="rejilla">
-        {visibles.map((p) => (
-          <li key={p.id}>
-            <button type="button" className="prenda" onClick={() => setAbierta(p)}>
-              <span className="prenda-marco"><Foto prenda={p} /></span>
-              <span className="prenda-nombre">{p.nombre}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {abierta && (
-        <Editor
-          prenda={abierta}
-          alCerrar={() => setAbierta(null)}
-          alUsar={() => { alUsar(abierta); setAbierta(null) }}
-          alGuardar={async (cambios) => {
-            try {
-              await closet.editarPrenda(abierta.id, cambios)
-              setAbierta(null)
-              avisar('Prenda guardada')
-            } catch {
-              avisar('No se pudo guardar la prenda. Inténtalo de nuevo.')
-            }
-          }}
-        />
+      <div className="herramientas">
+        <label className="campo-busqueda">
+          <span className="oculto">Buscar en el clóset</span>
+          <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por nombre, color, talla…" />
+        </label>
+        <label className="campo-estado">
+          <span className="oculto">Mostrar</span>
+          <select value={estado} onChange={(e) => setEstado(e.target.value as Estado)}>
+            {(Object.keys(ESTADOS) as Estado[]).map((v) => <option key={v} value={v}>{ESTADOS[v]}</option>)}
+          </select>
+        </label>
+      </div>
+      <Filtro prendas={base} valor={existe ? filtro : 'todas'} alCambiar={setFiltro} />
+      {estado === 'lavar' && sucias.length > 0 && (
+        <p className="acciones franja">
+          <button type="button" className="boton" onClick={() => hacer(() => closet.editarPrendas(sucias.map((p) => p.id), { porLavar: false }), 'Todo quedó limpio')}>
+            Ya lavé todo
+          </button>
+        </p>
       )}
+      {visibles.length === 0 ? (
+        <p className="sin-resultados">No hay prendas con esos filtros.</p>
+      ) : (
+        <ul className="rejilla">
+          {visibles.map((p) => (
+            <li key={p.id}>
+              <button type="button" className="prenda" onClick={() => setAbierta(p)}>
+                <span className="prenda-marco"><Foto prenda={p} /></span>
+                <span className="prenda-nombre">{p.nombre}</span>
+                <span className="prenda-datos">
+                  {p.colores.map((c) => <span key={c} className="muestra" style={{ background: COLORES[c] }} />)}
+                  <span>{[p.talla && `Talla ${p.talla}`, p.porLavar && 'Por lavar', p.favorita && 'Favorita', sinEtiquetas(p) && 'Sin etiquetas'].filter(Boolean).join(' · ')}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {abierta && <EditorPrenda prenda={abierta} alCerrar={() => setAbierta(null)} alUsar={() => { alUsar(abierta); setAbierta(null) }} />}
     </section>
-  )
-}
-
-function Editor({ prenda, alCerrar, alUsar, alGuardar }: {
-  prenda: Prenda
-  alCerrar: () => void
-  alUsar: () => void
-  alGuardar: (c: Pick<Prenda, 'nombre' | 'categoria' | 'colores'>) => Promise<void>
-}) {
-  const [nombre, setNombre] = useState(prenda.nombre)
-  const [categoria, setCategoria] = useState<Categoria>(prenda.categoria)
-  const [colores, setColores] = useState<Color[]>(prenda.colores)
-  const [guardando, setGuardando] = useState(false)
-
-  async function guardar(e: FormEvent) {
-    e.preventDefault()
-    setGuardando(true)
-    await alGuardar({ nombre: nombre.trim(), categoria, colores })
-    setGuardando(false)
-  }
-
-  return (
-    <Dialogo titulo={prenda.nombre} alCerrar={alCerrar}>
-      <form className="editor" onSubmit={guardar}>
-        <div className="editor-foto"><Foto prenda={{ ...prenda, colores }} /></div>
-        <div className="editor-campos">
-          <label className="campo">Nombre
-            <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} required />
-          </label>
-          <label className="campo">Tipo
-            <select value={categoria} onChange={(e) => setCategoria(e.target.value as Categoria)}>
-              {CATEGORIAS.map((c) => <option key={c} value={c}>{NOMBRE_CATEGORIA[c]}</option>)}
-            </select>
-          </label>
-          <fieldset className="campo">
-            <legend>Colores, para que las sugerencias combinen</legend>
-            <div className="colores">
-              {NOMBRES_COLOR.map((c) => (
-                <label key={c} className="color">
-                  <input
-                    type="checkbox"
-                    checked={colores.includes(c)}
-                    onChange={(e) => setColores((l) => (e.target.checked ? [...l, c] : l.filter((x) => x !== c)))}
-                  />
-                  <span className="muestra" style={{ background: COLORES[c] }} />
-                  {c}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </div>
-        <footer className="acciones">
-          <button type="submit" className="boton principal" disabled={guardando || !nombre.trim()}>{guardando ? 'Guardando…' : 'Guardar'}</button>
-          <button type="button" className="boton" onClick={alUsar}>Usar en un outfit</button>
-        </footer>
-      </form>
-    </Dialogo>
   )
 }

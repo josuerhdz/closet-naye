@@ -7,7 +7,7 @@ export const ScriptUrl = createContext<string | null>(null)
 
 /** Imagen decorativa: quien la usa siempre muestra o anuncia el nombre de la prenda. */
 export function Foto({ prenda }: { prenda: Prenda }) {
-  if (prenda.silueta) return <Silueta tipo={prenda.silueta} color={prenda.colores[0] ?? 'gris'} />
+  if (prenda.silueta) return <Silueta tipo={prenda.silueta} color={prenda.colores[0] ?? 'gris'} estampado={prenda.estampado} />
   return <FotoDrive key={`${prenda.id}-${prenda.modificado}`} prenda={prenda} />
 }
 
