@@ -20,6 +20,14 @@ service cloud.firestore {
     match /prendas/{id} {
       allow read, write: if esMiembro();
     }
+    // Fotos agregadas desde la app, ya reducidas. Las de Drive no se copian aquí.
+    match /fotos/{id} {
+      allow read, delete: if esMiembro();
+      allow create, update: if esMiembro()
+        && request.resource.data.keys().hasOnly(['datos'])
+        && request.resource.data.datos is string
+        && request.resource.data.datos.size() < 900000;
+    }
     match /outfits/{id} {
       allow read, write: if esMiembro();
     }
@@ -34,7 +42,7 @@ service cloud.firestore {
       allow get: if esMiembro();
       allow create, update: if esAdmin()
         && request.resource.data.keys().hasOnly(['carpetaId', 'scriptUrl'])
-        && request.resource.data.carpetaId.matches('^[A-Za-z0-9_-]{10,}$')
+        && request.resource.data.carpetaId.matches('^([A-Za-z0-9_-]{10,})?$')
         && request.resource.data.scriptUrl.matches('^https://script[.]google[.]com/macros/s/[A-Za-z0-9_-]+/exec$');
     }
   }

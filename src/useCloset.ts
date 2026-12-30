@@ -1,6 +1,6 @@
 import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc, writeBatch, type DocumentData } from 'firebase/firestore'
 import { useEffect, useMemo, useState } from 'react'
-import { adivinarCategoria, listarFotos, nombreLimpio } from './drive'
+import { adivinarCategoria, listarFotos, nombreLimpio, recordarFoto } from './drive'
 import { citasEjemplo, OUTFITS_EJEMPLO, PERFIL_EJEMPLO, PRENDAS_EJEMPLO } from './ejemplos'
 import { db } from './firebase'
 import type { Uso } from './recomendar'
@@ -15,6 +15,9 @@ export interface Closet {
   perfil: Perfil
   usos: Map<string, Uso>
   config: ConfigDrive | null
+  /** Guarda una prenda agregada desde la app junto con su foto. */
+  agregarPrenda(prenda: Prenda, foto: string): Promise<void>
+  borrarPrenda(id: string): Promise<void>
   editarPrendas(ids: string[], cambios: Partial<Etiquetas>): Promise<void>
   guardarOutfit(outfit: Pick<Outfit, 'nombre' | 'prendaIds'>, id?: string): Promise<void>
   borrarOutfit(id: string): Promise<void>
@@ -104,6 +107,14 @@ export function useClosetReal(): Closet {
       usos: contarUsos(citas ?? []),
       config: config ?? null,
       editarPrendas: (ids, cambios) => escribir(ids.map((id) => ({ coleccion: 'prendas', id, datos: { ...cambios }, unir: true }))),
+      async agregarPrenda(prenda, foto) {
+        await escribir([
+          { coleccion: 'fotos', id: prenda.id, datos: { datos: foto } },
+          { coleccion: 'prendas', id: prenda.id, datos: sinId(prenda) },
+        ])
+        recordarFoto(prenda.id, prenda.modificado, foto)
+      },
+      borrarPrenda: (id) => escribir([{ coleccion: 'prendas', id, datos: null }, { coleccion: 'fotos', id, datos: null }]),
       async guardarOutfit(outfit, id) {
         if (id) await updateDoc(doc(db, 'outfits', id), { ...outfit })
         else await setDoc(doc(collection(db, 'outfits')), { ...outfit, creado: Date.now() })
@@ -165,6 +176,13 @@ export function useClosetEjemplo(): Closet {
     config: null,
     async editarPrendas(ids, cambios) {
       setPrendas((l) => l.map((p) => (ids.includes(p.id) ? { ...p, ...cambios } : p)))
+    },
+    async agregarPrenda(prenda, foto) {
+      recordarFoto(prenda.id, prenda.modificado, foto)
+      setPrendas((l) => [...l, prenda])
+    },
+    async borrarPrenda(id) {
+      setPrendas((l) => l.filter((p) => p.id !== id))
     },
     async guardarOutfit(outfit, id) {
       setOutfits((l) => id ? l.map((o) => (o.id === id ? { ...o, ...outfit } : o)) : [{ ...outfit, id: crypto.randomUUID(), creado: Date.now() }, ...l])

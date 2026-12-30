@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { cargarFoto } from '../drive'
+import { cargarFoto, esPropia } from '../drive'
 import type { Prenda } from '../tipos'
 import { Silueta } from './Silueta'
 
@@ -17,9 +17,10 @@ function FotoDrive({ prenda }: { prenda: Prenda }) {
   const [src, setSrc] = useState('')
   const [fallo, setFallo] = useState(false)
   const { id, modificado } = prenda
+  const disponible = Boolean(scriptUrl) || esPropia(id)
 
   useEffect(() => {
-    if (!scriptUrl || !marco.current) return
+    if (!disponible || !marco.current) return
     let vivo = true
     const observador = new IntersectionObserver((entradas) => {
       if (!entradas.some((e) => e.isIntersecting)) return
@@ -34,12 +35,12 @@ function FotoDrive({ prenda }: { prenda: Prenda }) {
       vivo = false
       observador.disconnect()
     }
-  }, [scriptUrl, id, modificado])
+  }, [scriptUrl, disponible, id, modificado])
 
   return (
-    <span ref={marco} className="foto" data-cargando={!src && !fallo && scriptUrl ? '' : undefined}>
+    <span ref={marco} className="foto" data-cargando={!src && !fallo && disponible ? '' : undefined}>
       {src && <img src={src} alt="" />}
-      {(fallo || !scriptUrl) && <span className="foto-fallo">Foto no disponible</span>}
+      {(fallo || !disponible) && <span className="foto-fallo">Foto no disponible</span>}
     </span>
   )
 }

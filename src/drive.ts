@@ -1,4 +1,5 @@
-import { auth } from './firebase'
+import { doc, getDoc } from 'firebase/firestore'
+import { auth, db } from './firebase'
 import type { Categoria, ConfigDrive } from './tipos'
 
 export interface FotoDrive {
@@ -52,7 +53,36 @@ async function conTurno<T>(tarea: () => Promise<T>): Promise<T> {
 
 const enMemoria = new Map<string, Promise<string>>()
 
-export function cargarFoto(scriptUrl: string, id: string, modificado: number): Promise<string> {
+/** Las prendas agregadas desde la app guardan su foto en Firestore, no en Drive. */
+export const esPropia = (id: string) => id.startsWith('propia-')
+
+/** Deja lista una foto recién agregada, sin volver a descargarla. */
+export function recordarFoto(id: string, modificado: number, datos: string) {
+  enMemoria.set(`/foto/${id}?m=${modificado}`, Promise.resolve(datos))
+}
+
+const aBlob = (base64: string, tipo: string) => new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: tipo })
+
+async function descargar(scriptUrl: string | null, id: string): Promise<Blob> {
+  if (esPropia(id)) {
+    const datos: unknown = (await getDoc(doc(db, 'fotos', id))).get('datos')
+    const partes = typeof datos === 'string' && datos.match(/^data:(image\/(?:webp|jpeg));base64,(.+)$/)
+    if (!partes) throw new Error('Foto no disponible.')
+    return aBlob(partes[2], partes[1])
+  }
+  if (!scriptUrl) throw new Error('Falta conectar Drive.')
+  const { tipo, datos } = await conTurno(() => llamar<{ tipo: string; datos: string }>(scriptUrl, { accion: 'foto', id }))
+  return aBlob(datos, tipo)
+}
+
+export interface ProductoTienda { nombre: string; color: string; descripcion: string; foto: Blob }
+
+export async function leerTienda(scriptUrl: string, enlace: string): Promise<ProductoTienda> {
+  const { tipo, datos, ...resto } = await llamar<Omit<ProductoTienda, 'foto'> & { tipo: string; datos: string }>(scriptUrl, { accion: 'tienda', enlace })
+  return { ...resto, foto: aBlob(datos, tipo) }
+}
+
+export function cargarFoto(scriptUrl: string | null, id: string, modificado: number): Promise<string> {
   const clave = `/foto/${id}?m=${modificado}`
   const previa = enMemoria.get(clave)
   if (previa) return previa
@@ -60,10 +90,7 @@ export function cargarFoto(scriptUrl: string, id: string, modificado: number): P
     const cache = await caches.open(CACHE)
     const guardada = await cache.match(clave)
     if (guardada) return URL.createObjectURL(await guardada.blob())
-    const { tipo, datos } = await conTurno(() =>
-      llamar<{ tipo: string; datos: string }>(scriptUrl, { accion: 'foto', id }),
-    )
-    const blob = new Blob([Uint8Array.from(atob(datos), (c) => c.charCodeAt(0))], { type: tipo })
+    const blob = await descargar(scriptUrl, id)
     await cache.put(clave, new Response(blob))
     return URL.createObjectURL(blob)
   })()
@@ -80,12 +107,12 @@ export async function borrarFotosGuardadas() {
 }
 
 const PISTAS: [Categoria, RegExp][] = [
-  ['vestido', /vestido|enterizo|jumpsuit/],
-  ['abrigo', /abrigo|chamarra|saco|blazer|cardigan|gabardina/],
-  ['calzado', /zapat|calzado|tenis|bota|sandalia|tacon/],
-  ['abajo', /pantalon|falda|short|jean|legging|abajo/],
-  ['arriba', /blusa|playera|camis|sueter|sudadera|\btop\b|arriba/],
-  ['accesorio', /accesorio|bols|lentes|cinturon|collar|arete|gorra|sombrero|bufanda/],
+  ['vestido', /vestido|enterizo|jumpsuit|\bdress(es)?\b/],
+  ['abrigo', /abrigo|chamarra|saco|blazer|cardigan|gabardina|\bcoat|jacket/],
+  ['calzado', /zapat|calzado|tenis|bota|sandalia|tacon|shoe|boots?\b|heels|sneaker/],
+  ['abajo', /pantalon|falda|short|jean|legging|abajo|skirt|pants|trouser/],
+  ['arriba', /blusa|playera|camis|sueter|sudadera|\btops?\b|arriba|shirt|blouse|sweater|hoodie/],
+  ['accesorio', /accesorio|bols|lentes|cinturon|collar|arete|gorra|sombrero|bufanda|\bbag\b|necklace|\bbelt\b|earring/],
 ]
 
 /** Adivina la categoría por el nombre de la foto o de su subcarpeta. */

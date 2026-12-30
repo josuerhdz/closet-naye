@@ -12,8 +12,9 @@ const CONFIG_URL =
 function doPost(e) {
   try {
     const peticion = JSON.parse(e.postData.contents);
-    const carpetaId = carpetaAutorizada_(peticion.token);
+    const carpetaId = carpetaDelMiembro_(peticion.token);
     if (peticion.accion === 'tienda') return responder_(tienda_(peticion.enlace));
+    if (!carpetaId) throw fallo_('Falta elegir la carpeta de Drive en Perfil.');
     if (peticion.accion === 'listar') return responder_(listar_(carpetaId));
     if (peticion.accion === 'foto') return responder_(foto_(carpetaId, peticion.id));
     return responder_({ error: 'Acción desconocida.' });
@@ -33,24 +34,23 @@ function fallo_(mensaje) {
   return error;
 }
 
-function carpetaAutorizada_(token) {
+/** Falla si la persona no es miembro. Devuelve '' si aún no hay carpeta elegida. */
+function carpetaDelMiembro_(token) {
   if (typeof token !== 'string' || !token) throw fallo_('Vuelve a iniciar sesión.');
   const huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token));
   const cache = CacheService.getScriptCache();
   const guardada = cache.get(huella);
-  if (guardada) return guardada;
+  if (guardada) return JSON.parse(guardada);
 
   const respuesta = UrlFetchApp.fetch(CONFIG_URL, {
     headers: { Authorization: 'Bearer ' + token },
     muteHttpExceptions: true,
   });
   const codigo = respuesta.getResponseCode();
-  if (codigo === 404) throw fallo_('Falta elegir la carpeta de Drive en Ajustes.');
   if (codigo !== 200) throw fallo_('Tu cuenta no tiene acceso a estas fotos.');
   const campos = JSON.parse(respuesta.getContentText()).fields || {};
-  const carpetaId = campos.carpetaId && campos.carpetaId.stringValue;
-  if (!carpetaId) throw fallo_('Falta elegir la carpeta de Drive en Ajustes.');
-  cache.put(huella, carpetaId, 60);
+  const carpetaId = (campos.carpetaId && campos.carpetaId.stringValue) || '';
+  cache.put(huella, JSON.stringify(carpetaId), 60);
   return carpetaId;
 }
 

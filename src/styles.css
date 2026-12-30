@@ -181,6 +181,16 @@ textarea { padding-block: .6rem !important; resize: vertical; }
 .pestanas a { display: grid; place-items: center; min-block-size: 44px; padding: 0 1rem; border-radius: 999px; color: var(--tenue); font-weight: 600; text-decoration: none; }
 .pestanas a[aria-current] { background: var(--acento-suave); color: var(--acento); }
 .herramientas { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; margin-block-end: .75rem; }
+.herramientas .boton { grid-column: 1 / -1; }
+@media (min-width: 700px) {
+  .herramientas { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .herramientas .boton { grid-column: auto; }
+}
+.separador { display: flex; align-items: center; gap: .75rem; color: var(--tenue); font-size: .925rem; }
+.separador::before, .separador::after { content: ''; flex: 1; border-block-start: 1px solid var(--borde); }
+.elegir-foto { position: relative; justify-self: start; cursor: pointer; }
+.elegir-foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.elegir-foto:focus-within { outline: 3px solid var(--acento); outline-offset: 2px; }
 .franja { margin-block-end: 1rem; }
 .sin-resultados { padding-block: 3rem; color: var(--tenue); text-align: center; }
 .top { display: grid; inline-size: 100%; }

@@ -15,6 +15,8 @@ export function Perfil({ admin, ejemplo, correo, alSalir }: { admin: boolean; ej
   const [ocupado, setOcupado] = useState<'guardar' | 'sincronizar' | null>(null)
   const carpetaId = leerCarpetaId(carpeta)
   const urlValida = esUrlScript(scriptUrl.trim())
+  // Sin carpeta también sirve: el script lee los enlaces de tiendas.
+  const puedeGuardar = urlValida && (carpetaId !== null || !carpeta.trim())
   const editable = admin && !ejemplo
 
   async function sincronizar(usar = config) {
@@ -35,8 +37,8 @@ export function Perfil({ admin, ejemplo, correo, alSalir }: { admin: boolean; ej
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
-    if (!carpetaId || !urlValida) return
-    const nueva = { carpetaId, scriptUrl: scriptUrl.trim() }
+    if (!puedeGuardar) return
+    const nueva = { carpetaId: carpetaId ?? '', scriptUrl: scriptUrl.trim() }
     setOcupado('guardar')
     try {
       await closet.guardarConfig(nueva)
@@ -45,7 +47,9 @@ export function Perfil({ admin, ejemplo, correo, alSalir }: { admin: boolean; ej
       setOcupado(null)
       return
     }
-    await sincronizar(nueva)
+    if (nueva.carpetaId) return sincronizar(nueva)
+    avisar('Guardado. Ya puedes agregar prendas desde su enlace.')
+    setOcupado(null)
   }
 
   return (
@@ -68,7 +72,7 @@ export function Perfil({ admin, ejemplo, correo, alSalir }: { admin: boolean; ej
             aria-describedby="ayuda-carpeta"
           />
         </label>
-        <p id="ayuda-carpeta" className="nota">{carpeta && !carpetaId ? 'Ese no parece el enlace de una carpeta. Ábrela en Drive y copia la dirección.' : 'La carpeta puede seguir siendo privada.'}</p>
+        <p id="ayuda-carpeta" className="nota">{carpeta && !carpetaId ? 'Ese no parece el enlace de una carpeta. Ábrela en Drive y copia la dirección.' : 'La carpeta puede seguir siendo privada. Puedes dejarla vacía y ponerla después.'}</p>
         <label className="campo">Enlace de Apps Script
           <input
             value={scriptUrl}
@@ -79,14 +83,14 @@ export function Perfil({ admin, ejemplo, correo, alSalir }: { admin: boolean; ej
             aria-describedby="ayuda-script"
           />
         </label>
-        <p id="ayuda-script" className="nota">{scriptUrl && !urlValida ? 'Debe empezar con https://script.google.com/macros/s/ y terminar en /exec.' : 'Es el puente que lee la carpeta. Solo se pone una vez.'}</p>
+        <p id="ayuda-script" className="nota">{scriptUrl && !urlValida ? 'Debe empezar con https://script.google.com/macros/s/ y terminar en /exec.' : 'Es el puente que lee la carpeta y los enlaces de tiendas. Solo se pone una vez.'}</p>
         <div className="acciones">
           {editable && (
-            <button type="submit" className="boton principal" disabled={!carpetaId || !urlValida || ocupado !== null}>
+            <button type="submit" className="boton principal" disabled={!puedeGuardar || ocupado !== null}>
               {ocupado === 'guardar' ? 'Guardando…' : 'Guardar y conectar'}
             </button>
           )}
-          {config && (
+          {config?.carpetaId && (
             <button type="button" className="boton" onClick={() => sincronizar()} disabled={ocupado !== null}>
               <Icono nombre="sincronizar" />{ocupado === 'sincronizar' ? 'Buscando fotos…' : 'Buscar fotos nuevas'}
             </button>

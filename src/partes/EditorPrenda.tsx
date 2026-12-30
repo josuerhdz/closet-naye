@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { detectarColores } from '../color'
-import { cargarFoto } from '../drive'
+import { cargarFoto, esPropia } from '../drive'
 import { useEntorno } from '../entorno'
 import { faltan } from '../fechas'
 import {
@@ -13,12 +13,13 @@ import { Opciones } from './Opciones'
 
 export function EditorPrenda({ prenda, alCerrar, alUsar }: { prenda: Prenda; alCerrar: () => void; alUsar: () => void }) {
   const { closet, hacer, avisar } = useEntorno()
-  const { id, modificado, silueta, ...inicial } = prenda
+  const { id, modificado, silueta, enlace, ...inicial } = prenda
   const [e, setE] = useState<Etiquetas>(inicial)
   const [ocupado, setOcupado] = useState(false)
   const poner = (cambios: Partial<Etiquetas>) => setE((previo) => ({ ...previo, ...cambios }))
   const uso = closet.usos.get(id)
-  const scriptUrl = closet.config?.scriptUrl
+  const scriptUrl = closet.config?.scriptUrl ?? null
+  const [borrando, setBorrando] = useState(false)
 
   async function guardar(ev: FormEvent) {
     ev.preventDefault()
@@ -29,7 +30,6 @@ export function EditorPrenda({ prenda, alCerrar, alUsar }: { prenda: Prenda; alC
   }
 
   async function detectar() {
-    if (!scriptUrl) return
     try {
       poner({ colores: await detectarColores(await cargarFoto(scriptUrl, id, modificado)) })
     } catch {
@@ -43,6 +43,7 @@ export function EditorPrenda({ prenda, alCerrar, alUsar }: { prenda: Prenda; alC
         <div className="editor-lado">
           <div className="editor-foto"><Foto prenda={{ ...prenda, ...e }} /></div>
           <p className="nota">{uso ? `Usada ${uso.veces === 1 ? '1 vez' : `${uso.veces} veces`}. Última: ${faltan(uso.ultimo).toLowerCase()}.` : 'Todavía sin usos registrados.'}</p>
+          {enlace?.startsWith('https://') && <a href={enlace} target="_blank" rel="noreferrer">Ver en la tienda</a>}
         </div>
         <div className="editor-campos">
           <div className="opciones">
@@ -64,7 +65,7 @@ export function EditorPrenda({ prenda, alCerrar, alUsar }: { prenda: Prenda; alC
           </div>
           <fieldset className="campo">
             <legend>Colores</legend>
-            {scriptUrl && !silueta && <button type="button" className="enlace" onClick={detectar}>Detectar en la foto</button>}
+            {(scriptUrl || esPropia(id)) && !silueta && <button type="button" className="enlace" onClick={detectar}>Detectar en la foto</button>}
             <div className="colores">
               {NOMBRES_COLOR.map((c) => (
                 <label key={c} className="color">
@@ -91,6 +92,18 @@ export function EditorPrenda({ prenda, alCerrar, alUsar }: { prenda: Prenda; alC
         <footer className="acciones">
           <button type="submit" className="boton principal" disabled={ocupado || !e.nombre.trim()}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
           <button type="button" className="boton" onClick={alUsar}>Usar en un outfit</button>
+          {esPropia(id) && (
+            <button
+              type="button"
+              className="enlace"
+              onClick={async () => {
+                if (!borrando) setBorrando(true)
+                else if (await hacer(() => closet.borrarPrenda(id), 'Prenda borrada')) alCerrar()
+              }}
+            >
+              {borrando ? 'Sí, borrar para siempre' : 'Borrar prenda'}
+            </button>
+          )}
         </footer>
       </form>
     </Dialogo>

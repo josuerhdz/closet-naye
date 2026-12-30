@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useEntorno } from '../entorno'
 import { diasEntre, hoy } from '../fechas'
+import { AgregarPrenda } from '../partes/AgregarPrenda'
 import { EditorPrenda } from '../partes/EditorPrenda'
 import { Filtro, type Eleccion } from '../partes/Filtro'
 import { Foto } from '../partes/Foto'
+import { Icono } from '../partes/Icono'
 import { COLORES, OCASIONES, type Prenda } from '../tipos'
 
 const ESTADOS = { todas: 'Todo', favoritas: 'Favoritas', lavar: 'Por lavar', olvidadas: 'Olvidadas', pendientes: 'Sin etiquetas' } as const
@@ -23,18 +25,27 @@ export function Closet({ alUsar, alVerEjemplo, alConfigurar, estado, setEstado }
   const [filtro, setFiltro] = useState<Eleccion>('todas')
   const [busqueda, setBusqueda] = useState('')
   const [abierta, setAbierta] = useState<Prenda | null>(null)
+  const [agregando, setAgregando] = useState(false)
   const { prendas, usos } = closet
+  const dialogos = (
+    <>
+      {agregando && <AgregarPrenda alCerrar={() => setAgregando(false)} alConfigurar={alConfigurar} alGuardar={(p) => { setAgregando(false); setAbierta(p) }} />}
+      {abierta && <EditorPrenda key={abierta.id} prenda={abierta} alCerrar={() => setAbierta(null)} alUsar={() => { alUsar(abierta); setAbierta(null) }} />}
+    </>
+  )
 
   if (prendas.length === 0) {
     return (
       <section className="vacio">
         <h1>Tu clóset está vacío</h1>
-        <p>{closet.config ? 'Sube fotos a la carpeta de Drive y búscalas desde Perfil.' : 'Conecta la carpeta de Drive con las fotos, o prueba la app con prendas de ejemplo que puedes quitar después.'}</p>
+        <p>Agrega la primera con una foto o con el enlace de la tienda, conecta tu carpeta de Drive, o prueba con prendas de ejemplo que puedes quitar después.</p>
         <div className="acciones">
-          <button type="button" className="boton principal" onClick={() => hacer(closet.cargarEjemplos, 'Se agregaron las prendas de ejemplo')}>Agregar prendas de ejemplo</button>
+          <button type="button" className="boton principal" onClick={() => setAgregando(true)}>Agregar prenda</button>
+          <button type="button" className="boton" onClick={() => hacer(closet.cargarEjemplos, 'Se agregaron las prendas de ejemplo')}>Agregar prendas de ejemplo</button>
           <button type="button" className="boton" onClick={alConfigurar}>Conectar Drive</button>
           {alVerEjemplo && <button type="button" className="enlace" onClick={alVerEjemplo}>Solo ver la demostración</button>}
         </div>
+        {dialogos}
       </section>
     )
   }
@@ -72,6 +83,7 @@ export function Closet({ alUsar, alVerEjemplo, alConfigurar, estado, setEstado }
             {(Object.keys(ESTADOS) as Estado[]).map((v) => <option key={v} value={v}>{ESTADOS[v]}</option>)}
           </select>
         </label>
+        <button type="button" className="boton principal" onClick={() => setAgregando(true)}><Icono nombre="mas" />Agregar</button>
       </div>
       <Filtro prendas={base} valor={existe ? filtro : 'todas'} alCambiar={setFiltro} />
       {estado === 'lavar' && sucias.length > 0 && (
@@ -99,7 +111,7 @@ export function Closet({ alUsar, alVerEjemplo, alConfigurar, estado, setEstado }
           ))}
         </ul>
       )}
-      {abierta && <EditorPrenda prenda={abierta} alCerrar={() => setAbierta(null)} alUsar={() => { alUsar(abierta); setAbierta(null) }} />}
+      {dialogos}
     </section>
   )
 }

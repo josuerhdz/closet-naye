@@ -9,7 +9,7 @@ Para ver el diseño sin cuenta ni datos reales, abre la página con `?ejemplo`.
 | Parte | Servicio | Visibilidad |
 | --- | --- | --- |
 | Código y página | GitHub y GitHub Pages | Pública |
-| Fotos de las prendas | Carpeta de Google Drive | Privada; la app las pide a través de Apps Script |
+| Fotos de las prendas | Carpeta de Google Drive; las agregadas desde la app, reducidas, en Firestore | Privada; las de Drive se piden a través de Apps Script |
 | Prendas, outfits, calendario y medidas | Firestore (Firebase) | Privada, protegida por `firestore.rules` |
 | Inicio de sesión | Firebase Authentication con Google | Solo entran las cuentas autorizadas |
 
@@ -38,6 +38,10 @@ Si cambias `firestore.rules`, publícalas también desde Firestore > Reglas: no 
 3. En la app, abre Ajustes y pega el enlace de la carpeta y el de la aplicación web.
 
 Si cambias `Codigo.gs`, actualiza la implementación existente para conservar el mismo enlace.
+
+## Agregar prendas desde una tienda
+
+La acción `tienda` de `Codigo.gs` abre el enlace y lee la foto y el nombre que la tienda publica (`schema.org/Product` u Open Graph). Varias tiendas responden "acceso denegado" a este tipo de lectura; no se intenta evadir ese bloqueo, y en ese caso se sube una foto.
 
 ## Cómo se elige un outfit
 

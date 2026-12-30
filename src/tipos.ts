@@ -63,12 +63,14 @@ export interface Etiquetas {
 }
 
 export interface Prenda extends Etiquetas {
-  /** Es el identificador de la foto en Drive. La imagen nunca se copia al repositorio. */
+  /** El identificador de la foto en Drive, o uno propio si se agregó desde la app. */
   id: string
   /** Fecha de cambio de la foto, para no mostrar una versión vieja. */
   modificado: number
   /** Solo en las prendas de ejemplo, que se dibujan en vez de usar una foto. */
   silueta?: Silueta
+  /** Página de la tienda de donde salió. */
+  enlace?: string
 }
 
 export const SIN_ETIQUETAS: Etiquetas = {
