@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cielo, consejo, ICONO_CIELO } from '../clima'
 import { useContexto, useEntorno } from '../entorno'
 import { aFecha, diaCorto, diaLargo, diasDelMes, hoy, mesLargo, moverMes, sumarDias } from '../fechas'
 import { Dialogo } from '../partes/Dialogo'
@@ -28,6 +29,28 @@ export function Calendario({ dia, setDia }: { dia: string; setDia: (d: string) =
         <h1>Calendario</h1>
         <button type="button" className="boton" onClick={() => setPlaneando(true)}><Icono nombre="sugerir" />Planear semana</button>
       </header>
+      {tiempo.size > 0 ? (
+        <div className="pronostico">
+          <h2 id="t-pronostico">Clima de los próximos días</h2>
+          <ul aria-labelledby="t-pronostico">
+            {[...tiempo].filter(([d]) => d >= actual).map(([d, t]) => {
+              const plan = porDia.get(d)
+              return (
+                <li key={d}>
+                  <button type="button" data-cielo={cielo(t)} aria-pressed={d === dia} onClick={() => elegir(d)}
+                    aria-label={`${diaLargo(d)}: ${t.min}° a ${t.max}°, lluvia ${t.lluvia}%${plan ? ', con plan' : ''}`}>
+                    <span>{d === actual ? 'Hoy' : diaCorto(d).replace(/ de .*/, '')}</span>
+                    <Icono nombre={ICONO_CIELO[cielo(t)!]} />
+                    <strong>{t.max}° <small>{t.min}°</small></strong>
+                    <small>Lluvia {t.lluvia}%</small>
+                    <em>{plan ? 'Con plan' : 'Libre'}</em>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : !closet.perfil.ciudad && <p className="nota"><a href="#perfil">Elige tu ciudad</a> para ver el clima de los próximos días.</p>}
       <div className="calendario">
         <div className="panel mes">
           <div className="mes-titulo">
@@ -63,7 +86,7 @@ export function Calendario({ dia, setDia }: { dia: string; setDia: (d: string) =
           <header className="encabezado">
             <div>
               <h2>{diaLargo(dia)}</h2>
-              {clima && <p>{clima.min}° a {clima.max}°{clima.lluvia >= 40 && `, lluvia ${clima.lluvia}%`}</p>}
+              {clima ? <p>{clima.min}° a {clima.max}°, lluvia {clima.lluvia}%. {consejo(clima)}</p> : tiempo.size > 0 && dia > actual && <p className="nota">El pronóstico de este día sale unas dos semanas antes.</p>}
             </div>
             <button type="button" className="boton principal" onClick={() => setNueva(citaNueva(dia))}>Agregar</button>
           </header>
@@ -77,7 +100,7 @@ export function Calendario({ dia, setDia }: { dia: string; setDia: (d: string) =
 }
 
 export function Planear({ alCerrar }: { alCerrar: () => void }) {
-  const { closet, hacer, avisar } = useEntorno()
+  const { closet, tiempo, hacer, avisar } = useEntorno()
   const contexto = useContexto()
   const [ocupado, setOcupado] = useState(false)
   const libres = Array.from({ length: 7 }, (_, i) => sumarDias(hoy(), i)).filter((d) => !closet.citas.some((c) => c.fecha === d && c.prendaIds.length > 0))
@@ -119,7 +142,7 @@ export function Planear({ alCerrar }: { alCerrar: () => void }) {
             {libres.map((d) => (
               <li key={d}>
                 <label>
-                  <span>{diaCorto(d)}</span>
+                  <span>{diaCorto(d)}{tiempo.has(d) && <small> {tiempo.get(d)!.min}° a {tiempo.get(d)!.max}°</small>}</span>
                   <select value={plan[d]} onChange={(e) => setPlan({ ...plan, [d]: e.target.value as Ocasion | '' })}>
                     <option value="">Saltar</option>
                     {claves(OCASIONES).map((o) => <option key={o} value={o}>{OCASIONES[o]}</option>)}

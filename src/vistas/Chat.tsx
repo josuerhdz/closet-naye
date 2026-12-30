@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { CHARLA_VACIA, climaDelPlan, cuando, ideas, responder, vistasDe, type Charla, type Mensaje, type Respuesta } from '../chat'
-import { filtrar, NOMBRE_TIPO, type Plan } from '../conversacion'
+import { ANIMOS, conAnimo, filtrar, NOMBRE_TIPO, PLAN_VACIO, type Plan } from '../conversacion'
 import { useContexto, useEntorno } from '../entorno'
 import { escena } from '../escena'
 import { hoy } from '../fechas'
@@ -46,7 +46,7 @@ export function Chat({ charla, setCharla, pendiente, alTomarPendiente, alArmar }
       escribiendo: false,
       vistas: [...c.vistas, ...vistasDe(r.looks)],
       mensajes: [...c.mensajes, mensaje('app', r.texto, { looks: r.looks, chips: r.chips, plan: r.plan })],
-    })), 450)
+    })), 700)
   }
 
   function enviar(escrito: string) {
@@ -69,7 +69,7 @@ export function Chat({ charla, setCharla, pendiente, alTomarPendiente, alArmar }
     const previa = closet.citas.find((c) => c.fecha === dia && !c.usado && (titulo ? c.titulo === titulo : !c.titulo && c.ocasion === (p.ocasion ?? 'casual')))
     const cita = { ...(previa ?? citaNueva(dia, { titulo, ocasion: p.ocasion ?? 'casual', especial: ESPECIALES.includes(titulo) })), prendaIds: look.prendas.map((x) => x.id) }
     if (await hacer(() => closet.guardarCitas([cita]), 'Guardado en el calendario')) {
-      contestar({ plan: p, texto: `Listo, ya está en tu calendario para ${cuando(dia)}. Que te vaya muy bien.`, chips: ['Otro plan'] }, previos)
+      contestar({ plan: PLAN_VACIO, texto: `Buena elección. Ya está en tu calendario para ${cuando(dia)}. ${p.titulo === 'Funeral' ? 'Te mando un abrazo.' : p.animo === 'triste' ? 'Ojalá el día mejore.' : p.animo === 'nerviosa' ? 'Vas a estar muy bien.' : 'Que te vaya muy bien.'} ¿Vemos otro día?`, chips: ['¿Qué me pongo mañana?', 'Otro plan'] }, previos)
     }
   }
 
@@ -101,6 +101,7 @@ export function Chat({ charla, setCharla, pendiente, alTomarPendiente, alArmar }
     ...(plan.dia ? [[cuando(plan.dia).replace(/^el /, ''), null] as [string, null]] : []),
     ...(plan.noche ? [['De noche', () => ajustar({ noche: false }, 'No es de noche')] as [string, () => void]] : []),
     ...(plan.clima ? [[CLIMAS[plan.clima], () => ajustar({ clima: undefined }, 'Usa el clima del pronóstico')] as [string, () => void]] : clima ? [[CLIMAS[clima], null] as [string, null]] : []),
+    ...(plan.animo ? [[ANIMOS[plan.animo].nombre, () => ajustar({ animo: undefined }, 'No tomes en cuenta mi ánimo')] as [string, () => void]] : []),
     ...(plan.comodo ? [['Cómodo', () => ajustar({ comodo: false }, 'No importa si no es cómodo')] as [string, () => void]] : []),
     ...plan.quiere.map((c): [string, () => void] => [`Con ${c}`, () => ajustar({ quiere: plan.quiere.filter((x) => x !== c) }, `Ya no tiene que llevar ${c}`)]),
     ...plan.evitar.map((c): [string, () => void] => [`Sin ${c}`, () => ajustar({ evitar: plan.evitar.filter((x) => x !== c) }, `Sí puede llevar ${c}`)]),
@@ -111,7 +112,7 @@ export function Chat({ charla, setCharla, pendiente, alTomarPendiente, alArmar }
       return p ? [[p.nombre, () => ajustar({ fijas: plan.fijas.filter((x) => x !== id) }, `Ya no uses: ${p.nombre}`)]] : []
     }),
   ]
-  const conPlan = plan.titulo || plan.ocasion || plan.dia
+  const conPlan = plan.animo || plan.titulo || plan.ocasion || plan.dia
 
   return (
     <section className="chat">
@@ -163,7 +164,7 @@ export function Chat({ charla, setCharla, pendiente, alTomarPendiente, alArmar }
           </ul>
         )}
         <div className="chat-caja">
-          <input value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Escribe tu plan" placeholder="Voy a cenar el viernes…" maxLength={300} autoComplete="off" enterKeyHint="send" />
+          <input value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Escribe tu plan" placeholder="Escríbeme lo que quieras…" maxLength={300} autoComplete="off" enterKeyHint="send" />
           <button type="submit" className="boton-icono" disabled={!texto.trim() || escribiendo} aria-label="Enviar"><Icono nombre="enviar" /></button>
         </div>
       </form>
@@ -184,7 +185,7 @@ function LookChat({ numero, look, razon, plan, ocupado, alCambiar, alElegir, alA
 }) {
   const { closet, tiempo } = useEntorno()
   // El cambio respeta lo que pidió: colores, tipos y clima.
-  const opciones = [...new Set([...look.prendas, ...filtrar(closet.prendas, plan).prendas])]
+  const opciones = [...new Set([...look.prendas, ...filtrar(closet.prendas, conAnimo(plan)).prendas])]
   const cambiar = useCambio(look, alCambiar, { ...plan, clima: climaDelPlan(plan, tiempo) }, opciones)
   return (
     <article className="look" aria-label={`Opción ${numero}`}>

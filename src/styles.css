@@ -190,6 +190,15 @@ fieldset > .enlace { justify-self: start; }
 .top small { display: block; color: var(--tenue); font-size: .85rem; }
 
 /* Hoy y calendario */
+.pronostico { display: grid; gap: .6rem; margin-block-end: 1.25rem; min-inline-size: 0; }
+.pronostico ul { display: flex; gap: .5rem; margin-inline: calc(-1 * var(--margen)); padding: 3px var(--margen) .5rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--margen); scrollbar-width: thin; }
+.pronostico li { flex: none; scroll-snap-align: start; }
+.pronostico button { display: grid; justify-items: center; gap: .2rem; inline-size: 6.9rem; padding: .7rem .4rem; border: 2px solid transparent; border-radius: 16px; background: var(--panel); font-variant-numeric: tabular-nums; }
+.pronostico button[aria-pressed='true'] { border-color: var(--acento); background: var(--acento-suave); }
+.pronostico span { font-weight: 600; }
+.pronostico strong { font-size: 1.2rem; }
+.pronostico small, .plan small { color: var(--tenue); font-size: .85rem; font-weight: 450; }
+.pronostico em { font-size: .85rem; font-style: normal; }
 .calendario { display: grid; gap: 1.25rem; align-items: start; }
 .calendario > * { min-inline-size: 0; }
 .mes-titulo { display: flex; align-items: center; justify-content: space-between; inline-size: 100%; }
@@ -414,7 +423,7 @@ fieldset > .enlace { justify-self: start; }
 .chat { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); min-block-size: calc(100dvh - var(--menu-alto) - 6rem); max-inline-size: 62rem; margin-inline: auto; }
 .chat-hilo { display: grid; align-content: start; gap: 1rem; padding-block: .5rem 1.5rem; }
 .mensaje { scroll-margin-block-start: 1rem; display: grid; justify-items: start; gap: .75rem; min-inline-size: 0; }
-.mensaje > p:first-child { max-inline-size: 36rem; padding: .75rem 1rem; border-radius: 20px 20px 20px 5px; background: var(--panel); overflow-wrap: anywhere; }
+.mensaje > p:first-child { white-space: pre-line; max-inline-size: 36rem; padding: .75rem 1rem; border-radius: 20px 20px 20px 5px; background: var(--panel); overflow-wrap: anywhere; }
 .mensaje[data-de='ella'] { justify-items: end; }
 .mensaje[data-de='ella'] > p:first-child { max-inline-size: 85%; border-radius: 20px 20px 5px 20px; background: var(--acento); color: var(--sobre-acento); }
 .mensaje .carrusel { inline-size: calc(100% + 2 * var(--margen)); margin-inline: calc(-1 * var(--margen)); }

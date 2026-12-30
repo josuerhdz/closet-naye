@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Pronostico } from '../clima'
+import { cielo, ICONO_CIELO } from '../clima'
 import { useContexto, useEntorno } from '../entorno'
 import { azarDe, escena } from '../escena'
 import { aFecha, diaLargo, diaSemana, diasEntre, hoy, sumarDias } from '../fechas'
@@ -30,8 +30,6 @@ function ocasionesDe(dia: string): Ocasion[] {
   return n === 5 ? ['trabajo', 'fiesta', 'cita', 'casual'] : ['trabajo', 'casual', 'cita', 'fiesta']
 }
 
-export const cielo = (c?: Pronostico) => (!c ? undefined : c.lluvia >= 40 ? 'lluvia' : c.clima)
-export const ICONO_CIELO = { lluvia: 'lluvia', calor: 'hoy', templado: 'nube', frio: 'frio' } as const
 const NOMBRE_CIELO = { lluvia: 'Lluvia', calor: 'Calor', templado: 'Templado', frio: 'Frío' } as const
 
 export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia, alPerfil, alContar }: {

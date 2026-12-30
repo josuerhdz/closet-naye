@@ -49,7 +49,7 @@ La acción `tienda` de `Codigo.gs` abre el enlace y lee la foto y el nombre que 
 
 ## Chat
 
-En **Chat**, Naye escribe su plan ("cena el viernes, sin tacones") y recibe outfits de su propio clóset. `src/conversacion.ts` entiende el mensaje con reglas, sin inteligencia artificial ni servicios externos, y `src/chat.ts` prepara la respuesta. La conversación no se guarda; solo el outfit elegido, en el calendario.
+En **Chat**, Naye escribe su plan ("cena el viernes, sin tacones") y recibe outfits de su propio clóset. Si no sabe qué ponerse, el chat le pregunta su plan, su ánimo y qué se le antoja, y usa el ánimo para elegir. `src/conversacion.ts` entiende el mensaje con reglas, sin inteligencia artificial ni servicios externos, y `src/chat.ts` prepara la respuesta. La conversación no se guarda; solo el outfit elegido, en el calendario.
 
 ## Desarrollo
 

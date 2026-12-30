@@ -13,7 +13,8 @@ import { Armar, BORRADOR_VACIO, ponerPrenda, type Borrador } from './vistas/Arma
 import { Calendario } from './vistas/Calendario'
 import { Closet, type Estado } from './vistas/Closet'
 import { Chat } from './vistas/Chat'
-import { cielo, Hoy, ICONO_CIELO } from './vistas/Hoy'
+import { cielo, ICONO_CIELO } from './clima'
+import { Hoy } from './vistas/Hoy'
 import { Outfits } from './vistas/Outfits'
 import { Perfil } from './vistas/Perfil'
 
