@@ -7,10 +7,12 @@ import { Carrusel } from '../partes/Carrusel'
 import { citaNueva, EditorCita } from '../partes/EditorCita'
 import { Foto } from '../partes/Foto'
 import { Icono } from '../partes/Icono'
+import { INICIO_CHIPS } from '../chat'
 import { AccionesLook, Look } from '../partes/Look'
 import { Mezclador } from '../partes/Mezclador'
 import { Tablero } from '../partes/Tablero'
 import { AccionesCita } from '../partes/TarjetaCita'
+import { useCambio } from '../partes/usoCambio'
 import { claveOutfit, recomendar, type Sugerencia } from '../recomendar'
 import { claves, OCASIONES, type Cita, type Ocasion, type Prenda } from '../tipos'
 import { Planear } from './Calendario'
@@ -28,16 +30,17 @@ function ocasionesDe(dia: string): Ocasion[] {
   return n === 5 ? ['trabajo', 'fiesta', 'cita', 'casual'] : ['trabajo', 'casual', 'cita', 'fiesta']
 }
 
-const cielo = (c?: Pronostico) => (!c ? undefined : c.lluvia >= 40 ? 'lluvia' : c.clima)
-const ICONO_CIELO = { lluvia: 'lluvia', calor: 'hoy', templado: 'nube', frio: 'frio' } as const
+export const cielo = (c?: Pronostico) => (!c ? undefined : c.lluvia >= 40 ? 'lluvia' : c.clima)
+export const ICONO_CIELO = { lluvia: 'lluvia', calor: 'hoy', templado: 'nube', frio: 'frio' } as const
 const NOMBRE_CIELO = { lluvia: 'Lluvia', calor: 'Calor', templado: 'Templado', frio: 'Frío' } as const
 
-export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia, alPerfil }: {
+export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia, alPerfil, alContar }: {
   alArmar: (ids: string[]) => void
   alUsar: (p: Prenda) => void
   alVerCloset: (e: Estado) => void
   alVerDia: (dia: string) => void
   alPerfil: () => void
+  alContar: (texto: string) => void
 }) {
   const { closet, tiempo } = useEntorno()
   const contexto = useContexto()
@@ -91,10 +94,7 @@ export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia, alPerfil }: {
               </Lamina>
             )),
             ...portada.map(({ ocasion: o, look }) => (
-              <Lamina key={o} titulo={TITULARES[o]} prendas={look.prendas} fondo={cielo(clima)} texto={look.razones.slice(1).join('. ') || look.razones[0]}>
-                <AccionesLook look={look} ocasion={o} />
-                <button type="button" className="enlace" onClick={() => alArmar(look.prendas.map((p) => p.id))}>Cambiar prendas</button>
-              </Lamina>
+              <LaminaIdea key={`${o}${claveOutfit(look.prendas.map((p) => p.id))}`} ocasion={o} look={look} fondo={cielo(clima)} alArmar={alArmar} />
             )),
           ]}
         </Carrusel>
@@ -102,11 +102,13 @@ export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia, alPerfil }: {
         <p className="sin-resultados">Para sugerir outfits hace falta un vestido limpio, o una prenda de arriba y una de abajo.</p>
       )}
 
+      <CuentameInicio alContar={alContar} />
+
       <Semana alVerDia={alVerDia} buscar={buscar} />
 
       <section className="bloque" aria-labelledby="t-plan">
         <header className="bloque-titulo">
-          <h2 id="t-plan" className="gigante">¿Qué plan tienes?</h2>
+          <h2 id="t-plan" className="gigante">Ideas para cada plan</h2>
           <button type="button" className="boton" onClick={() => setVuelta(vuelta + 1)}><Icono nombre="sugerir" />Otras ideas</button>
         </header>
         <div className="planes" role="group" aria-label="Elegir ocasión">
@@ -116,7 +118,7 @@ export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia, alPerfil }: {
         </div>
         {looks.length > 0 && (
           <Carrusel key={`${ocasion}${vuelta}`} etiqueta={`Ideas: ${OCASIONES[ocasion]}`} clase="looks">
-            {looks.map((l) => <Look key={claveOutfit(l.prendas.map((p) => p.id))} look={l} ocasion={ocasion} alAbrir={() => alArmar(l.prendas.map((p) => p.id))} />)}
+            {looks.map((l) => <Look key={claveOutfit(l.prendas.map((p) => p.id))} look={l} ocasion={ocasion} alArmar={alArmar} />)}
           </Carrusel>
         )}
       </section>
@@ -153,15 +155,41 @@ export function Hoy({ alArmar, alUsar, alVerCloset, alVerDia, alPerfil }: {
   )
 }
 
-function Lamina({ titulo, texto, prendas, fondo, children }: { titulo: string; texto?: string; prendas: Prenda[]; fondo?: string; children: React.ReactNode }) {
+function LaminaIdea({ ocasion, look: inicial, fondo, alArmar }: { ocasion: Ocasion; look: Sugerencia; fondo?: string; alArmar: (ids: string[]) => void }) {
+  const [look, setLook] = useState(inicial)
+  const cambiar = useCambio(look, setLook, { ocasion })
+  return (
+    <Lamina titulo={TITULARES[ocasion]} prendas={look.prendas} fondo={fondo} texto={look.razones.slice(1).join('. ') || look.razones[0]} alCambiar={cambiar}>
+      <AccionesLook look={look} ocasion={ocasion} />
+      <button type="button" className="enlace" onClick={() => alArmar(look.prendas.map((p) => p.id))}>Editar</button>
+    </Lamina>
+  )
+}
+
+function CuentameInicio({ alContar }: { alContar: (texto: string) => void }) {
+  const [texto, setTexto] = useState('')
+  return (
+    <section className="bloque cuentame" aria-labelledby="t-cuentame">
+      <h2 id="t-cuentame" className="gigante">¿Qué plan tienes?</h2>
+      <form className="chat-caja" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) alContar(texto) }}>
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Cuéntame tu plan" placeholder="Voy a cenar el viernes…" maxLength={300} autoComplete="off" enterKeyHint="send" />
+        <button type="submit" className="boton-icono" disabled={!texto.trim()} aria-label="Enviar"><Icono nombre="enviar" /></button>
+      </form>
+      <div className="opciones">{INICIO_CHIPS.map((c) => <button key={c} type="button" className="chip" onClick={() => alContar(c)}>{c}</button>)}</div>
+    </section>
+  )
+}
+
+function Lamina({ titulo, texto, prendas, fondo, alCambiar, children }: { titulo: string; texto?: string; prendas: Prenda[]; fondo?: string; alCambiar?: (p: Prenda) => void; children: React.ReactNode }) {
   return (
     <article className="lamina escena" style={escena(prendas)}>
       <div className="lamina-texto">
         <h2>{titulo}</h2>
         {texto && <p>{texto}</p>}
         <div className="acciones">{children}</div>
+        {alCambiar && <p className="toca">Toca una prenda para cambiarla.</p>}
       </div>
-      <div className="lamina-ropa" data-cielo={fondo}><div className="vitrina"><Tablero prendas={prendas} /></div></div>
+      <div className="lamina-ropa" data-cielo={fondo}><div className="vitrina viva"><Tablero prendas={prendas} alQuitar={alCambiar} accion="Cambiar" /></div></div>
     </article>
   )
 }

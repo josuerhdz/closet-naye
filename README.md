@@ -47,6 +47,10 @@ La acción `tienda` de `Codigo.gs` abre el enlace y lee la foto y el nombre que 
 
 `src/recomendar.ts` combina las prendas limpias y suma puntos por ocasión, clima, colores, estampados, corte, talla, favoritas y tiempo sin usarse. Las medidas del perfil solo desempatan y se pueden desactivar. Los usos salen del calendario, al marcar "Me lo puse". El clima viene de [Open-Meteo](https://open-meteo.com/) y es opcional.
 
+## Chat
+
+En **Chat**, Naye escribe su plan ("cena el viernes, sin tacones") y recibe outfits de su propio clóset. `src/conversacion.ts` entiende el mensaje con reglas, sin inteligencia artificial ni servicios externos, y `src/chat.ts` prepara la respuesta. La conversación no se guarda; solo el outfit elegido, en el calendario.
+
 ## Desarrollo
 
 Requiere Node.js 22.

@@ -19,6 +19,9 @@ export interface Contexto {
   /** Prendas ya comprometidas en días cercanos. */
   ocupadas?: Set<string>
   azar?: () => number
+  /** Colores que pidió: basta con que alguna prenda lo lleve. */
+  quiere?: Color[]
+  conAbrigo?: boolean
 }
 
 export interface Sugerencia {
@@ -113,6 +116,8 @@ function puntuar(prendas: Prenda[], c: Contexto): number {
   for (let i = 0; i < prendas.length; i++) for (let j = i + 1; j < prendas.length; j++) pares.push(puntosPar(prendas[i], prendas[j]))
   let n = promedio(prendas.map((p) => puntosPrenda(p, c))) + promedio(pares) + puntosSilueta(prendas, c.perfil).nota
   const abrigo = prendas.some((p) => p.categoria === 'abrigo')
+  if (c.quiere?.length) n += prendas.some((p) => p.colores.some((x) => c.quiere!.includes(x))) ? 4 : 0
+  if (c.conAbrigo) n += abrigo ? 5 : 0
   if (c.clima === 'frio') n += abrigo ? 2 : 0
   if (c.clima === 'calor' && abrigo) n -= 4
   return n
@@ -189,4 +194,17 @@ export function recomendar(closet: Prenda[], c: Contexto, cuantas = 1): Sugerenc
     }
   }
   return elegidas.map((prendas) => ({ prendas, razones: razonesDe(prendas, c) }))
+}
+
+/** Cambia una prenda por la mejor que quede y conserva las demás. Devuelve null si no hay otra. */
+export function cambiarPrenda(closet: Prenda[], prendas: Prenda[], vieja: Prenda, c: Contexto, descartadas: Set<string>): Prenda[] | null {
+  const resto = prendas.filter((p) => p.id !== vieja.id)
+  const libre = (p: Prenda) => !p.porLavar && !descartadas.has(p.id) && !prendas.includes(p)
+  if (vieja.categoria === 'vestido') {
+    const opciones = closet.filter((p) => resto.includes(p) || (libre(p) && ['vestido', 'arriba', 'abajo'].includes(p.categoria)))
+    return recomendar(opciones, { ...c, fijas: resto.map((p) => p.id), evitar: undefined })[0]?.prendas ?? null
+  }
+  const nota = (p: Prenda) => puntuar([...resto, p], c)
+  const [mejor] = closet.filter((p) => libre(p) && p.categoria === vieja.categoria).map((p) => [p, nota(p)] as const).sort((a, b) => b[1] - a[1])
+  return mejor ? [...resto, mejor[0]] : null
 }

@@ -7,6 +7,7 @@ import { OCASIONES, type Ocasion } from '../tipos'
 import { citaNueva, EditorCita } from './EditorCita'
 import { Icono } from './Icono'
 import { Tablero } from './Tablero'
+import { useCambio } from './usoCambio'
 
 const LISTA = new Intl.ListFormat('es', { type: 'conjunction' })
 
@@ -41,14 +42,17 @@ export function AccionesLook({ look, ocasion }: { look: Sugerencia; ocasion: Oca
   )
 }
 
-export function Look({ look, ocasion, alAbrir }: { look: Sugerencia; ocasion: Ocasion; alAbrir: () => void }) {
+export function Look({ look: inicial, ocasion, alArmar }: { look: Sugerencia; ocasion: Ocasion; alArmar: (ids: string[]) => void }) {
+  const [look, setLook] = useState(inicial)
+  const cambiar = useCambio(look, setLook, { ocasion })
   return (
     <article className="look">
-      <button type="button" className="vitrina escena" style={escena(look.prendas)} onClick={alAbrir} aria-label={`Cambiar prendas: ${look.prendas.map((p) => p.nombre).join(', ')}`}>
-        <Tablero prendas={look.prendas} />
-      </button>
+      <div className="vitrina escena viva" style={escena(look.prendas)}><Tablero prendas={look.prendas} alQuitar={cambiar} accion="Cambiar" /></div>
       <p>{LISTA.format(look.prendas.map((p, i) => (i ? p.nombre.toLowerCase() : p.nombre)))}</p>
-      <div className="acciones"><AccionesLook look={look} ocasion={ocasion} /></div>
+      <div className="acciones">
+        <AccionesLook look={look} ocasion={ocasion} />
+        <button type="button" className="enlace" onClick={() => alArmar(look.prendas.map((p) => p.id))}>Editar</button>
+      </div>
     </article>
   )
 }
