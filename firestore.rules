@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cada persona autorizada tiene un documento miembros/{uid},
+    // creado a mano desde la consola de Firebase.
+    function esMiembro() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/miembros/$(request.auth.uid));
+    }
+
+    match /miembros/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+    match /prendas/{id} {
+      allow read, write: if esMiembro();
+    }
+    match /outfits/{id} {
+      allow read, write: if esMiembro();
+    }
+  }
+}
