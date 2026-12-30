@@ -3,6 +3,7 @@ import { Dialogo } from '../partes/Dialogo'
 import { Filtro, type Eleccion } from '../partes/Filtro'
 import { Foto } from '../partes/Foto'
 import { Icono } from '../partes/Icono'
+import { BotonProbar } from '../partes/Probador'
 import { Tablero } from '../partes/Tablero'
 import { useContexto, useEntorno } from '../entorno'
 import { escena } from '../escena'
@@ -86,6 +87,7 @@ export function Armar({ borrador, setBorrador, alGuardar }: { borrador: Borrador
         <div className="acciones">
           <button type="button" className="boton" onClick={sugerir}><Icono nombre="sugerir" />Sugerir</button>
           <button type="button" className="boton principal" disabled={puestas.length === 0} onClick={() => setNombrando(true)}>Guardar</button>
+          {puestas.length > 0 && <BotonProbar prendas={puestas} />}
         </div>
         {borrador.fijas.length > 0 && <p className="nota">“Sugerir” conserva las prendas que elegiste y cambia las demás.</p>}
       </div>

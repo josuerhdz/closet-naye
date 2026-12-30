@@ -51,6 +51,10 @@ La acción `tienda` de `Codigo.gs` abre el enlace y lee la foto y el nombre que 
 
 En **Chat**, Naye escribe su plan ("cena el viernes, sin tacones") y recibe outfits de su propio clóset. Si no sabe qué ponerse, el chat le pregunta su plan, su ánimo y qué se le antoja, y usa el ánimo para elegir. `src/conversacion.ts` entiende el mensaje con reglas, sin inteligencia artificial ni servicios externos, y `src/chat.ts` prepara la respuesta. La conversación no se guarda; solo el outfit elegido, en el calendario.
 
+## Probador
+
+"Ver en mí" pone la ropa de un outfit sobre una foto de Naye con [FASHN VTON 1.5](https://github.com/fashn-AI/fashn-vton-1.5), en su demostración pública de Hugging Face. Su foto vive en Firestore y solo se envía cuando ella acepta y pulsa el botón. Es gratis con límite diario, tarda cerca de medio minuto por prenda y no incluye abrigos, zapatos ni accesorios. Una parte del modelo tiene licencia solo para investigación o evaluación, así que es una prueba.
+
 ## Desarrollo
 
 Requiere Node.js 22.

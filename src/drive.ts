@@ -103,7 +103,7 @@ export function cargarFoto(scriptUrl: string | null, id: string, modificado: num
 export async function borrarFotosGuardadas() {
   for (const url of enMemoria.values()) url.then(URL.revokeObjectURL, () => {})
   enMemoria.clear()
-  await caches.delete(CACHE)
+  await Promise.all([caches.delete(CACHE), caches.delete('closet-naye-probador')])
 }
 
 const PISTAS: [Categoria, RegExp][] = [

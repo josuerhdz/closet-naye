@@ -5,6 +5,7 @@ import { diaCorto, hoy } from '../fechas'
 import { OCASIONES, type Cita } from '../tipos'
 import { Dialogo } from './Dialogo'
 import { EditorCita } from './EditorCita'
+import { BotonProbar } from './Probador'
 import { Tablero } from './Tablero'
 
 export function TarjetaCita({ cita }: { cita: Cita }) {
@@ -22,7 +23,7 @@ export function TarjetaCita({ cita }: { cita: Cita }) {
       {prendas.length > 0 ? <div className="lienzo escena" style={escena(prendas)}><Tablero prendas={prendas} /></div> : <p className="nota">Falta elegir el outfit.</p>}
       {!cita.usado && sucias.length > 0 && <p className="alerta">Falta lavar: {sucias.map((p) => p.nombre).join(', ')}</p>}
       {cita.notas && <p className="nota">{cita.notas}</p>}
-      <div className="acciones"><AccionesCita cita={cita} /></div>
+      <div className="acciones"><AccionesCita cita={cita} />{prendas.length > 0 && <BotonProbar prendas={prendas} />}</div>
     </article>
   )
 }

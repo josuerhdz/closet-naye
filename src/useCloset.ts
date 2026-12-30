@@ -18,6 +18,9 @@ export interface Closet {
   /** Guarda una prenda agregada desde la app junto con su foto. */
   agregarPrenda(prenda: Prenda, foto: string): Promise<void>
   borrarPrenda(id: string): Promise<void>
+  ejemplo: boolean
+  /** Foto de cuerpo completo para el probador; null la borra. */
+  guardarModelo(foto: string | null): Promise<void>
   editarPrendas(ids: string[], cambios: Partial<Etiquetas>): Promise<void>
   guardarOutfit(outfit: Pick<Outfit, 'nombre' | 'prendaIds'>, id?: string): Promise<void>
   borrarOutfit(id: string): Promise<void>
@@ -100,6 +103,8 @@ export function useClosetReal(): Closet {
     return {
       cargando: !prendas || !outfits || !citas || config === undefined || perfil === undefined,
       error,
+      ejemplo: false,
+      guardarModelo: (foto) => escribir([{ coleccion: 'fotos', id: 'modelo', datos: foto === null ? null : { datos: foto } }]),
       prendas: lista,
       outfits: [...(outfits ?? [])].sort((a, b) => b.creado - a.creado),
       citas: porFecha(citas ?? []),
@@ -168,6 +173,8 @@ export function useClosetEjemplo(): Closet {
   return useMemo(() => ({
     cargando: false,
     error: false,
+    ejemplo: true,
+    async guardarModelo() {},
     prendas: porNombre(prendas),
     outfits,
     citas: porFecha(citas),

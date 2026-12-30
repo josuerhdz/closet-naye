@@ -7,6 +7,7 @@ import { hoy } from '../fechas'
 import { Carrusel } from '../partes/Carrusel'
 import { citaNueva } from '../partes/EditorCita'
 import { Icono } from '../partes/Icono'
+import { BotonProbar } from '../partes/Probador'
 import { Tablero } from '../partes/Tablero'
 import { useCambio } from '../partes/usoCambio'
 import type { Sugerencia } from '../recomendar'
@@ -193,6 +194,7 @@ function LookChat({ numero, look, razon, plan, ocupado, alCambiar, alElegir, alA
       <p>{razon}</p>
       <div className="acciones">
         <button type="button" className="boton principal" disabled={ocupado} onClick={() => alElegir(look)}>Elegir</button>
+        <BotonProbar prendas={look.prendas} />
         <button type="button" className="enlace" onClick={() => alArmar(look.prendas.map((p) => p.id))}>Editar</button>
       </div>
     </article>
